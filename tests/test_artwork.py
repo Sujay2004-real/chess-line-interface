@@ -1,5 +1,6 @@
 """Artwork delivery, native terminal redraws, and image-layer interaction."""
 
+import asyncio
 import hashlib
 import json
 from importlib.resources import files
@@ -46,15 +47,22 @@ def test_png_pieces_occupy_most_of_the_square(symbol):
 
 @pytest.mark.parametrize("renderer", ["sixel", "kitty"])
 async def test_native_png_board_click_flip_modal_and_ascii(tmp_path, renderer):
+    ready = asyncio.Event()
     ready_images = []
+
+    def on_ready():
+        ready_images.append(app.query_one("#board-artwork").image)
+        ready.set()
+
     app = ChessApp(
         show_setup=False,
         auto_save=False,
         data_dir=tmp_path,
         renderer=renderer,
-        on_ready=lambda: ready_images.append(app.query_one("#board-artwork").image),
+        on_ready=on_ready,
     )
     async with app.run_test(size=(120, 44)) as pilot:
+        await asyncio.wait_for(ready.wait(), timeout=5)
         await pilot.pause()
         board = app.query_one(ChessBoard)
         artwork = app.query_one("#board-artwork")
