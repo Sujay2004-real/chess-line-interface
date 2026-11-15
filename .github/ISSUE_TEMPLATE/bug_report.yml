@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a problem with play, clocks, setup, or rendering.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: Include the launch command, time control, and moves when relevant.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Windows 11 / Windows Terminal / Python 3.14 / CLI 0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error or diagnostic output
+      description: Include relevant output from --doctor for graphics or setup problems.
+      render: text

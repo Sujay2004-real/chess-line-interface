@@ -1,0 +1,200 @@
+"""Installed command: chess-line. Also supports python -m chess_line_interface."""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import chess
+
+from . import __version__
+from .game import GameSession
+from .storage import load_game
+from .terminal_setup import (
+    SetupError,
+    desktop_blocker,
+    doctor,
+    ensure_terminal,
+    relaunch_with_graphics,
+    report_terminal_start,
+    terminal_name,
+    valid_terminal_request,
+)
+from .time_controls import PRESETS, parse_control
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    parser = argparse.ArgumentParser(
+        prog="chess-line",
+        description="Chess Line Interface — local chess, real clocks, and replay in your terminal.",
+        epilog='Examples: chess-line --time "3+2" | chess-line --time "40/90+30;30+30"',
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"Chess Line Interface {__version__}"
+    )
+    parser.add_argument(
+        "--time",
+        metavar="CONTROL",
+        help="Untimed, a preset ID, or a custom time control (e.g. 3+2).",
+    )
+    parser.add_argument(
+        "--list-controls", action="store_true", help="List all time presets and custom clock rules."
+    )
+    parser.add_argument("--white", default="White", help="White player's name.")
+    parser.add_argument("--black", default="Black", help="Black player's name.")
+    parser.add_argument(
+        "--ascii", action="store_true", help="Use uppercase/lowercase letters for pieces."
+    )
+    parser.add_argument(
+        "--renderer",
+        choices=("auto", "sixel", "kitty", "blocks"),
+        default="auto",
+        help="PNG renderer (default: detect terminal graphics support automatically).",
+    )
+    parser.add_argument(
+        "--no-terminal-setup",
+        action="store_true",
+        help="Stay in this terminal; use a text board if PNG graphics are unavailable.",
+    )
+    setup = parser.add_mutually_exclusive_group()
+    setup.add_argument(
+        "--setup-terminal",
+        action="store_true",
+        help="Prepare a compatible terminal for later offline play, then exit.",
+    )
+    setup.add_argument(
+        "--doctor",
+        action="store_true",
+        help="Check terminal graphics and setup without downloading.",
+    )
+    parser.add_argument("--_terminal-child", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path.cwd() / ".cli-games",
+        help="Save directory (default: .cli-games in your current directory).",
+    )
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--load", type=Path, metavar="FILE", help="Open a JSON save or PGN file.")
+    source.add_argument("--resume", action="store_true", help="Open the latest autosave.")
+    source.add_argument("--fen", metavar="FEN", help="Begin from a valid standard-chess position.")
+    args = parser.parse_args(arguments)
+    if args.list_controls:
+        print("CHESS LINE INTERFACE / TIME CONTROLS\n")
+        print(f"{'ID':<18} {'CATEGORY':<16} CONTROL")
+        for preset in PRESETS:
+            print(f"{preset.id:<18} {preset.category:<16} {preset.spec}")
+        print("\nCustom: 3+2, 30s, delay:5+5, bronstein:5+5, hourglass:3,")
+        print("        permove:30s, correspondence:1d, 40/90+30;30+30")
+        print("Base time is minutes; bonus/delay is seconds. Units: s, m, h, d.")
+        return 0
+    interactive = sys.stdin.isatty() and sys.stdout.isatty()
+    if args.doctor:
+        from .artwork import resolve_renderer
+
+        doctor(resolve_renderer() if interactive else None)
+        return 0
+    if args.setup_terminal:
+        try:
+            terminal = ensure_terminal()
+        except (
+            SetupError,
+            OSError,
+            ValueError,
+            subprocess.SubprocessError,
+            zipfile.BadZipFile,
+        ) as exc:
+            print(f"PNG terminal setup failed: {exc}", file=sys.stderr)
+            return 1
+        print(f"PNG terminal ready: {terminal.executable}")
+        return 0
+    try:
+        if args.load or args.resume:
+            if args.time:
+                parser.error("A saved game keeps its original time control; omit --time.")
+            game = load_game(args.load or args.data_dir / "autosave.json")
+        else:
+            game = GameSession(
+                parse_control(args.time or "untimed"),
+                args.white,
+                args.black,
+                fen=args.fen or chess.STARTING_FEN,
+            )
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    if not interactive:
+        print(
+            "Open an interactive terminal to play Chess Line Interface. Use --help for options.",
+            file=sys.stderr,
+        )
+        return 2
+    from .artwork import resolve_renderer
+
+    renderer = resolve_renderer("blocks" if args.ascii else args.renderer)
+    if args._terminal_child:
+        if not valid_terminal_request(args._terminal_child):
+            print("This terminal launch has expired. Start the game again.", file=sys.stderr)
+            return 1
+        # A child must prove support itself and can never open another terminal.
+        renderer = resolve_renderer()
+        if renderer == "blocks":
+            report_terminal_start(args._terminal_child, renderer)
+            print("The companion terminal could not enable PNG graphics.", file=sys.stderr)
+            return 1
+    elif (
+        renderer == "blocks"
+        and args.renderer == "auto"
+        and not (args.ascii or args.no_terminal_setup)
+    ):
+        blocker = desktop_blocker()
+        if blocker:
+            print(f"{blocker} Using the text board.", flush=True)
+        else:
+            print(f"{terminal_name()} has no detected PNG graphics support.", flush=True)
+            try:
+                relaunch_with_graphics(arguments)
+            except (
+                SetupError,
+                OSError,
+                ValueError,
+                subprocess.SubprocessError,
+                zipfile.BadZipFile,
+            ) as exc:
+                print(f"PNG terminal setup failed: {exc}", file=sys.stderr)
+                print(
+                    "Retry with internet access, or use --no-terminal-setup to play here. "
+                    "Use --doctor for setup details.",
+                    file=sys.stderr,
+                )
+                return 1
+            except KeyboardInterrupt:
+                print("\nSetup cancelled. Run again to retry, or use --no-terminal-setup.")
+                return 130
+            return 0
+    from .app import ChessApp
+
+    app = ChessApp(
+        game,
+        data_dir=args.data_dir,
+        ascii_pieces=args.ascii,
+        renderer=renderer,
+        show_setup=not (args.time or args.load or args.resume or args.fen),
+        on_ready=(
+            (lambda: report_terminal_start(args._terminal_child, renderer))
+            if args._terminal_child
+            else None
+        ),
+    )
+    try:
+        app.run()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,137 @@
+<p align="center">
+  <img src="docs/media/cover.png" alt="Chess Line Interface — a friend, a board, your terminal" width="1000">
+</p>
+
+# Chess Line Interface
+
+**CLI — chess at the speed of your terminal.** Play with a friend on one computer,
+with large PNG pieces, real clocks, and room to explore the game afterwards.
+
+[![Tests](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml/badge.svg)](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-7F9B85)](https://www.python.org/downloads/)
+[![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-E6B967)](CHANGELOG.md)
+[![GPL 3.0 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-7F9B85)](LICENSE)
+
+[Start playing](#start-playing) · [Watch the demo](#see-it-in-action) ·
+[Time controls](docs/TIME_CONTROLS.md) · [Controls and saves](docs/PLAYING.md) ·
+[PNG setup](docs/TERMINALS.md)
+
+## Start playing
+
+Install **Python 3.11+**, then [download the project ZIP](https://github.com/Sujay2004-real/chess-line-interface/archive/HEAD.zip)
+and extract it, or clone the repository:
+
+```sh
+git clone https://github.com/Sujay2004-real/chess-line-interface.git
+cd chess-line-interface
+```
+
+**Windows — PowerShell or Command Prompt**
+
+```powershell
+.\play.cmd
+```
+
+**macOS / Linux**
+
+```sh
+python3 play.py
+```
+
+Choose a time format and select **Start game**. Type `e4` and press Enter, or click
+a piece and its destination. **F2** starts or pauses the clock; **F1** opens help.
+
+The first launch installs the Python dependencies into `.venv/`. If your terminal
+cannot display PNGs, the launcher reuses an installed compatible terminal or
+downloads a verified portable WezTerm into `.cli-tools/` and opens the game there.
+**First setup needs internet; later local games work offline.** Python itself
+is a prerequisite. See [supported platforms and setup options](docs/TERMINALS.md).
+
+## See it in action
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/demo-still.png">
+  <img src="docs/media/demo.gif" alt="A 3+2 game: select a pawn, play e4 and e5, develop a knight, flip the board, and enter replay" width="1000">
+</picture>
+
+*An app-rendered walkthrough with the actual PNG image layer. It shows the
+application's layout and interactions; it is not a recording of a desktop
+terminal. [View the still image](docs/media/demo-still.png).*
+
+| Pick your pace | Fit your terminal |
+| :---: | :---: |
+| [![New game and clock settings](docs/media/time-settings.png)](docs/media/time-settings.png) | [![Compact text board at 80 columns and 24 rows](docs/media/compact.png)](docs/media/compact.png) |
+| Thirty presets and custom clock rules | PNG graphics when available; a readable text fallback |
+
+## In the first release
+
+| Feature | What you can do |
+| --- | --- |
+| Local two-player chess | Share a keyboard; use algebraic moves, coordinates, or the mouse |
+| A visible board | Large bundled PNG pieces, legal-move highlights, board flipping, and resizing |
+| Your kind of clock | Untimed, bullet, blitz, rapid, classical, tournament stages, increments, delays, hourglass, per-move, and correspondence |
+| Standard chess rules | Castling, en passant, underpromotion, checkmate, stalemate, and draw handling |
+| Save the game | Autosave, named JSON saves, and PGN import/export |
+| Explore another line | Replay moves and create untimed variations while preserving the original game |
+
+This release is for **two people on the same computer**. Computer opponents and
+online multiplayer are not included.
+
+## Choose your pace
+
+```sh
+python play.py --time untimed
+python play.py --time "3+2" --white Alice --black Bob
+python play.py --time "delay:5+5"
+python play.py --time "40/90+30;30+30"
+python play.py --list-controls
+```
+
+On macOS/Linux, use `python3` if that is your Python command. With `--time`, the
+board opens ready; press **F2** when both players are ready. Base numbers mean
+**minutes** and bonuses mean **seconds**: `3+2` is three minutes plus two seconds
+after each completed move. [All presets and clock rules →](docs/TIME_CONTROLS.md)
+
+## A few keys to remember
+
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| F1 | Help | F4 | New game |
+| F2 | Start / pause / resume | F5 | Flip board |
+| F3 | Replay / live board | F6 | PNG pieces / letters |
+| Ctrl+S | Save | Ctrl+Q | Save and quit |
+
+Use `/save evening` and `/export evening` to keep a game, or launch with
+`python play.py --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)
+
+## Documentation
+
+- [Playing](docs/PLAYING.md) — moves, shortcuts, saves, PGN, and variations.
+- [Time controls](docs/TIME_CONTROLS.md) — presets, custom syntax, and exact clock behavior.
+- [PNG and terminal setup](docs/TERMINALS.md) — automatic installation, diagnostics, and troubleshooting.
+- [Contributing](CONTRIBUTING.md) — development, tests, architecture, and visual asset generation.
+- [Release notes](CHANGELOG.md) and [validation](docs/RELEASE_CHECKS.md).
+
+## Development
+
+In an activated Python 3.11+ virtual environment:
+
+```sh
+python -m pip install -e ".[dev]"
+ruff check .
+ruff format --check .
+pytest -q
+```
+
+The GitHub Actions workflow runs tests and builds packages on Windows, macOS,
+and Linux with Python 3.11 and 3.14. See [the validation record](docs/RELEASE_CHECKS.md)
+for local results and the limits of desktop graphics verification.
+
+## License and credits
+
+**[GPL-3.0-or-later](LICENSE).** Built with [python-chess](https://github.com/niklasf/python-chess),
+[Textual](https://github.com/Textualize/textual), [Pillow](https://github.com/python-pillow/Pillow),
+and [textual-image](https://github.com/lnqs/textual-image).
+
+The Cburnett chess artwork is by Colin M. L. Burnett, used under CC BY-SA 3.0.
+See [third-party notices](THIRD_PARTY_NOTICES.md) and [visual asset credits](docs/media/README.md).

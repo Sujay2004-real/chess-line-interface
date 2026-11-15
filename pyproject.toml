@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chess-line-interface"
+version = "0.1.0"
+description = "Chess Line Interface: a chessboard, real clocks, and a little room to think — in your terminal."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+keywords = ["chess", "terminal", "tui", "cli", "chess-clock"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Games/Entertainment :: Board Games",
+]
+dependencies = [
+  "chess>=1.11.2,<2",
+  "textual>=8.2.8,<9",
+  "Pillow>=11.3,<14",
+  "textual-image>=0.12,<0.15",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.4,<10", "pytest-asyncio>=1,<2", "ruff>=0.9,<1", "build>=1.2,<2"]
+docs = ["resvg-py>=0.5,<0.6"]
+
+[project.urls]
+Homepage = "https://github.com/Sujay2004-real/chess-line-interface"
+Documentation = "https://github.com/Sujay2004-real/chess-line-interface#readme"
+Issues = "https://github.com/Sujay2004-real/chess-line-interface/issues"
+Source = "https://github.com/Sujay2004-real/chess-line-interface"
+
+[project.scripts]
+chess-line = "chess_line_interface.__main__:main"
+chess-line-interface = "chess_line_interface.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chess_line_interface"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

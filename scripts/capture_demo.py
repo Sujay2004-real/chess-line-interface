@@ -1,0 +1,98 @@
+"""Export the actual text UI and an explicitly labeled native PNG board preview."""
+
+import asyncio
+import base64
+import io
+import os
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+os.environ.pop("NO_COLOR", None)
+os.environ["COLORTERM"] = "truecolor"
+
+from chess_line_interface.app import ChessApp  # noqa: E402
+from chess_line_interface.game import GameSession  # noqa: E402
+from chess_line_interface.time_controls import parse_control  # noqa: E402
+
+
+def native_preview(app: ChessApp, background_svg: str) -> str:
+    """Include the actual image layer that Textual's SVG exporter cannot record.
+
+    This is an app-rendered preview, not a screenshot of a terminal emulator.
+    Layout comes from the mounted widgets; artwork comes from the image widget.
+    """
+    namespace = "http://www.w3.org/2000/svg"
+    ET.register_namespace("", namespace)
+    root = ET.fromstring(background_svg)
+    terminal = next(
+        element
+        for element in root.iter(f"{{{namespace}}}g")
+        if "clip-terminal" in element.get("clip-path", "")
+    )
+    lines = [
+        element[0]
+        for element in root.iter(f"{{{namespace}}}clipPath")
+        if "-line-" in element.get("id", "")
+    ]
+    cell_width = float(lines[0].get("width")) / app.size.width
+    cell_height = float(lines[1].get("y")) - float(lines[0].get("y"))
+    artwork = app.query_one("#board-artwork")
+    region = artwork.region
+    data = io.BytesIO()
+    artwork.image.save(data, format="PNG")
+    ET.SubElement(
+        terminal,
+        f"{{{namespace}}}image",
+        {
+            "x": str(region.x * cell_width),
+            "y": str(region.y * cell_height + float(lines[0].get("y"))),
+            "width": str(region.width * cell_width),
+            "height": str(region.height * cell_height),
+            "preserveAspectRatio": "none",
+            "href": "data:image/png;base64," + base64.b64encode(data.getvalue()).decode("ascii"),
+        },
+    )
+    return ET.tostring(root, encoding="unicode")
+
+
+async def capture() -> None:
+    destination = Path(__file__).resolve().parents[1] / "docs"
+    destination.mkdir(exist_ok=True)
+    for size, filename, renderer in (
+        ((120, 44), "board.svg", "blocks"),
+        ((80, 24), "compact.svg", "blocks"),
+        ((120, 44), "png-board.svg", "sixel"),
+    ):
+        elapsed = [0.0]
+        game = GameSession(parse_control("blitz-5-3"), now=lambda elapsed=elapsed: elapsed[0])
+        game.start()
+        for move in ("e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"):
+            elapsed[0] += 6
+            game.play(move)
+        app = ChessApp(game, show_setup=False, auto_save=False, renderer=renderer)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause()
+            if renderer == "sixel":
+                # Native graphics contain control bytes, which aren't valid SVG text.
+                # Export the surrounding UI, then include the exact mounted image layer.
+                artwork = app.query_one("#board-artwork")
+                artwork.display = False
+                await pilot.pause()
+                background_svg = app.export_screenshot()
+                artwork.display = True
+                await pilot.pause()
+                rendered = native_preview(app, background_svg)
+            else:
+                rendered = app.export_screenshot()
+            (destination / filename).write_text(rendered, encoding="utf-8")
+            if renderer == "sixel":
+                app.query_one("#board-artwork").image.save(destination / "pieces-board.png")
+            if size[0] == 120 and renderer == "blocks":
+                await pilot.press("f4")
+                await pilot.pause()
+                (destination / "new-game.svg").write_text(app.export_screenshot(), encoding="utf-8")
+    print(f"Screenshots saved in {destination}")
+
+
+if __name__ == "__main__":
+    asyncio.run(capture())

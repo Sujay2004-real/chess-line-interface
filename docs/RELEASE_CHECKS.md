@@ -1,0 +1,66 @@
+# Release checks — 0.1.0
+
+Checked locally on **Windows with Python 3.14.6 and 3.11.15**, 2026-11-15.
+
+- **165 tests passed on Python 3.14**, with one Unix symlink check skipped on
+  Windows: time-control parsing, all clock modes, flag fall, clock
+  persistence, chess rules, draw handling, variations, PGN, file saves, and
+  keyboard/mouse interaction, plus PNG integrity, artwork sizing, native image
+  updates, Sixel output, board flips, resizing, and ASCII fallback.
+- **58 setup and PNG tests passed on Python 3.11**, with the same Unix-only skip.
+- Setup tests cover verified downloads, rejection of truncated/oversized or
+  altered archives, cleanup after cancellation, safe extraction, reuse without
+  a network connection, argument-preserving handoffs, startup acknowledgements,
+  failure/timeout handling, diagnostics, text opt-outs, and remote/headless use.
+- Ruff lint and formatting checks passed.
+- The `play.py` launcher upgrades the existing project environment with Pillow
+  and textual-image and prints the correct release version. A requirements
+  fingerprint triggers dependency updates when `pyproject.toml` changes.
+- The actual `play.py --setup-terminal` command downloaded and verified the
+  Windows portable WezTerm archive, then extracted it into `.cli-tools/`.
+  Subsequent setup and version commands succeeded with HTTP/HTTPS proxies set
+  to an unreachable local port, without reinstalling dependencies.
+- All three pinned terminal SHA-256 values were independently compared with the
+  official upstream release checksum files and matched.
+- A real Windows terminal session launched the app, started a 3+2 game, accepted
+  `e4` and `e5`, saved the game, and exited successfully.
+- The full and compact text layouts and the PNG board preview were rendered and
+  visually checked. Automated
+  layout checks cover 80×24, 80×30, 100×38, 120×44, and 160×50 terminals.
+  In 80×24, compact controls leave two terminal rows per board square. Native
+  image interaction checks also resize between 120×44, 160×50, and 80×24.
+- The source distribution and Python wheel built successfully. The wheel includes
+  the terminal stylesheet, all twelve PNG pieces, pinned source hashes, and
+  artwork attribution, plus the terminal download manifest and game configuration.
+  It is checked independently of the editable source. Downloaded terminals,
+  virtual environments, and local games are excluded from release archives.
+- The historical example PGN loads as a complete, 33-half-move game.
+
+The GitHub Actions workflow is configured for Python 3.11 and 3.14 on Windows,
+macOS, and Linux. Those hosted jobs run after the repository is pushed; the local
+checks above were performed on Windows.
+
+The test run includes one upstream `python-chess` deprecation warning about an
+asyncio API scheduled for removal in Python 3.16. It does not affect this release
+on the tested Python version.
+
+Native image rendering was exercised through the actual Sixel and Kitty Textual
+widgets in headless tests. The real Windows PTY smoke test uses its text fallback.
+`docs/png-board.svg` and `.png` are explicitly labeled app-generated previews:
+the export includes the exact PNG image from the mounted board widget because
+Textual's normal SVG screenshot exporter cannot record native image protocols.
+They are not screenshots from Windows Terminal. Full-resolution PNG display
+requires a compatible terminal, which the new launcher detects or prepares.
+
+The portable terminal's live desktop display could not be verified in the
+restricted local test environment: its GUI exited before starting Python
+(Windows status `0xC0000409`). This desktop integration check remains unverified;
+the download, setup, protocol selection, image rendering, and handoff tests above
+did run. macOS and Linux downloads are pinned and their selection/extraction
+paths are tested, but those desktop platforms were not run locally.
+
+The README media uses the same app widgets and bundled piece PNGs. Its animation
+is a deterministic walkthrough, with checks for the played move sequence and
+the final replay position. It is labeled as an app-rendered preview, and a
+static alternative is provided. The cover and documentation images are stored
+in the repository so they do not depend on external image hosting.
