@@ -9,6 +9,9 @@ from typing import Literal
 from PIL import Image, ImageDraw, ImageOps
 from rich.style import Style
 from rich.text import Text
+from textual.color import Color
+
+from .themes import DEFAULT_THEME, ColorTheme
 
 Renderer = Literal["auto", "sixel", "kitty", "blocks"]
 
@@ -32,6 +35,8 @@ def square_png(
     target: bool = False,
     width: int = 96,
     height: int = 96,
+    *,
+    palette: ColorTheme = DEFAULT_THEME,
 ) -> Image.Image:
     """Composite a square before terminal scaling, avoiding black alpha backgrounds."""
     tile = Image.new("RGBA", (width, height), background)
@@ -50,22 +55,28 @@ def square_png(
             draw.rounded_rectangle(
                 (inset, inset, width - inset - 1, height - inset - 1),
                 radius=inset * 2,
-                outline="#374E3F",
+                outline=palette.target,
                 width=max(2, inset),
             )
         else:
             radius = max(2, round(min(width, height) * 0.085))
             x, y = width // 2, height // 2
-            draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill="#526D58")
+            draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=palette.target)
     return tile.convert("RGB")
 
 
 @lru_cache(maxsize=512)
 def square_blocks(
-    symbol: str, background: str, target: bool, width: int, height: int
+    symbol: str,
+    background: str,
+    target: bool,
+    width: int,
+    height: int,
+    *,
+    palette: ColorTheme = DEFAULT_THEME,
 ) -> tuple[Text, ...]:
     """Render the same PNG as colored half blocks, with a corner identity label."""
-    tile = square_png(symbol, background, target).resize(
+    tile = square_png(symbol, background, target, palette=palette).resize(
         (width, height * 2), Image.Resampling.LANCZOS
     )
     rows = []
@@ -78,7 +89,7 @@ def square_blocks(
                 # At terminal pixel resolution a small label distinguishes e.g. K/Q/B.
                 row.append(
                     symbol,
-                    Style(color="#FFFFFF" if symbol.isupper() else "#14251A", bgcolor=background),
+                    Style(color=piece_text_color(background), bgcolor=background, bold=True),
                 )
             else:
                 row.append(
@@ -90,6 +101,12 @@ def square_blocks(
                 )
         rows.append(row)
     return tuple(rows)
+
+
+@lru_cache(maxsize=64)
+def piece_text_color(background: str) -> str:
+    """Keep ASCII pieces and identity labels readable on any theme's squares."""
+    return Color.parse(background).get_contrast_text(alpha=1).hex
 
 
 def resolve_renderer(requested: Renderer = "auto") -> str:

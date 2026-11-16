@@ -13,8 +13,9 @@ from textual.message import Message
 from textual.widget import Widget
 from textual.widgets import Digits, Static
 
-from .artwork import image_widget, square_blocks, square_png
+from .artwork import image_widget, piece_text_color, square_blocks, square_png
 from .game import GameSession
+from .themes import DEFAULT_THEME, ColorTheme
 from .time_controls import ClockMode
 
 
@@ -33,12 +34,15 @@ class ChessBoard(Widget, can_focus=True):
             self.square = square
             super().__init__()
 
-    def __init__(self, *, renderer: str = "blocks", **kwargs: object) -> None:
+    def __init__(
+        self, *, renderer: str = "blocks", palette: ColorTheme = DEFAULT_THEME, **kwargs: object
+    ) -> None:
         super().__init__(**kwargs)
         self.position = chess.Board()
         self.flipped = False
         self.ascii_pieces = False
         self.renderer = renderer
+        self.palette = palette
         self._selected: chess.Square | None = None
         self.cursor_square = chess.E2
         self.cell_width = 6
@@ -101,8 +105,14 @@ class ChessBoard(Widget, can_focus=True):
         self.ascii_pieces = ascii_pieces
         self.selected = None
 
+    def set_palette(self, palette: ColorTheme) -> None:
+        self.palette = palette
+        self._sync_artwork()
+        self.refresh()
+
     def _tiles(self) -> list[list[tuple[str, str, bool]]]:
         board = self.position
+        palette = self.palette
         last = board.peek() if board.move_stack else None
         targets = {
             move.to_square for move in board.legal_moves if move.from_square == self.selected
@@ -114,15 +124,15 @@ class ChessBoard(Widget, can_focus=True):
             for column in range(8):
                 square = self._square(column, row)
                 light = (chess.square_file(square) + chess.square_rank(square)) % 2 == 1
-                background = "#E1D7BC" if light else "#7F9B85"
+                background = palette.light_square if light else palette.dark_square
                 if last and square in {last.from_square, last.to_square}:
-                    background = "#D5C87F" if light else "#A9AF63"
+                    background = palette.last_light if light else palette.last_dark
                 if square == self.selected:
-                    background = "#E6B967"
+                    background = palette.selected_square
                 elif self.has_focus and square == self.cursor_square:
-                    background = "#AAC7BA"
+                    background = palette.cursor_square
                 if square == checked_king:
-                    background = "#D78674"
+                    background = palette.check_square
                 piece = board.piece_at(square)
                 rank.append((piece.symbol() if piece else "", background, square in targets))
             tiles.append(rank)
@@ -136,7 +146,7 @@ class ChessBoard(Widget, can_focus=True):
         for row, rank in enumerate(self._tiles()):
             for column, (symbol, background, target) in enumerate(rank):
                 artwork.paste(
-                    square_png(symbol, background, target, width, height),
+                    square_png(symbol, background, target, width, height, palette=self.palette),
                     (column * width, row * height),
                 )
         return artwork
@@ -156,6 +166,7 @@ class ChessBoard(Widget, can_focus=True):
             self.cell_width,
             self.cell_height,
             self._cell_aspect,
+            self.palette.id,
         )
         if state != self._image_state:
             self._image_widget.image = self.board_png()
@@ -204,21 +215,22 @@ class ChessBoard(Widget, can_focus=True):
     def render(self) -> Text:
         files = "hgfedcba" if self.flipped else "abcdefgh"
         text = Text(
-            "   " + "".join(f.center(self.cell_width) for f in files) + "   \n", style="#9AAE9F"
+            "   " + "".join(f.center(self.cell_width) for f in files) + "   \n",
+            style=self.palette.muted,
         )
         letters = self.ascii_pieces or (not self.native_images and self.cell_height < 3)
         for row, tiles in enumerate(self._tiles()):
             rank = row + 1 if self.flipped else 8 - row
             for line in range(self.cell_height):
                 middle = line == self.cell_height // 2
-                text.append(f" {rank} " if middle else "   ", style="#9AAE9F")
+                text.append(f" {rank} " if middle else "   ", style=self.palette.muted)
                 for symbol, background, target in tiles:
                     if letters:
                         marker = (symbol or ("." if target else " ")) if middle else " "
                         text.append(
                             marker.center(self.cell_width),
                             Style(
-                                color="#FFFFFF" if symbol.isupper() else "#172D24",
+                                color=piece_text_color(background),
                                 bgcolor=background,
                                 bold=True,
                             ),
@@ -228,12 +240,19 @@ class ChessBoard(Widget, can_focus=True):
                     else:
                         text.append_text(
                             square_blocks(
-                                symbol, background, target, self.cell_width, self.cell_height
+                                symbol,
+                                background,
+                                target,
+                                self.cell_width,
+                                self.cell_height,
+                                palette=self.palette,
                             )[line]
                         )
-                text.append(f" {rank}" if middle else "  ", style="#9AAE9F")
+                text.append(f" {rank}" if middle else "  ", style=self.palette.muted)
                 text.append("\n")
-        text.append("   " + "".join(f.center(self.cell_width) for f in files), style="#9AAE9F")
+        text.append(
+            "   " + "".join(f.center(self.cell_width) for f in files), style=self.palette.muted
+        )
         return text
 
 
@@ -290,34 +309,46 @@ class ClockCard(Vertical):
         self.query_one(".clock-note", Static).update(Text(note))
 
 
-def score_sheet(session: GameSession, line: str = "main", selected_ply: int | None = None) -> Text:
+def score_sheet(
+    session: GameSession,
+    line: str = "main",
+    selected_ply: int | None = None,
+    *,
+    palette: ColorTheme = DEFAULT_THEME,
+) -> Text:
     board = chess.Board(session.root_fen)
     moves = session.line_moves(line)
     text = Text()
     if not moves:
-        return Text("Your story starts\nat move one.\n\nTry e4, d4, or Nf3.", style="#859C8C")
+        return Text("Your story starts\nat move one.\n\nTry e4, d4, or Nf3.", style=palette.muted)
     for index, uci in enumerate(moves):
         if board.turn == chess.WHITE:
             if index:
                 text.append("\n")
-            text.append(f"{board.fullmove_number:>3}  ", style="#869D8E")
+            text.append(f"{board.fullmove_number:>3}  ", style=palette.muted)
         elif index == 0:
-            text.append(f"{board.fullmove_number:>3}  {'...':<10}", style="#869D8E")
+            text.append(f"{board.fullmove_number:>3}  {'...':<10}", style=palette.muted)
         move = chess.Move.from_uci(uci)
         san = board.san(move)
-        style = "bold #18271E on #E6B967" if selected_ply == index + 1 else "#E5ECDD"
+        style = (
+            f"bold {palette.on_accent} on {palette.accent}"
+            if selected_ply == index + 1
+            else palette.foreground
+        )
         text.append(f"{san:<10}", style=style)
         board.push(move)
     return text
 
 
-def material_summary(board: chess.Board, *, ascii_pieces: bool = False) -> Text:
+def material_summary(
+    board: chess.Board, *, ascii_pieces: bool = False, palette: ColorTheme = DEFAULT_THEME
+) -> Text:
     values = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
     balance = sum(
         value * (len(board.pieces(piece, chess.WHITE)) - len(board.pieces(piece, chess.BLACK)))
         for piece, value in values.items()
     )
     if balance == 0:
-        return Text("Material even", style="#9AAE9F")
+        return Text("Material even", style=palette.muted)
     side = "White" if balance > 0 else "Black"
-    return Text(f"{side} +{abs(balance)} material", style="#E5BE7B")
+    return Text(f"{side} +{abs(balance)} material", style=palette.accent)

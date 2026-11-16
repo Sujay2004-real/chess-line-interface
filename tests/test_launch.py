@@ -38,6 +38,8 @@ def test_unsupported_terminal_automatically_reopens_the_same_game(launch):
         "Bob B",
         "--data-dir",
         "saved games",
+        "--theme",
+        "parchment",
     ]
     assert cli.main(arguments) == 0
     relaunch.assert_called_once_with(arguments)
@@ -152,4 +154,28 @@ def test_child_reports_ready_only_after_the_application_renders(launch, monkeypa
     ready.assert_not_called()
     launch[1].call_args.kwargs["on_ready"]()
     ready.assert_called_once_with(request, "sixel")
+    launch[0].assert_not_called()
+
+
+def test_theme_override_is_passed_to_the_application(launch):
+    assert cli.main(["--ascii", "--theme", "midnight"]) == 0
+    assert launch[1].call_args.kwargs["color_theme"] == "midnight"
+
+
+def test_theme_listing_works_without_a_terminal_or_graphics_probe(launch, monkeypatch, capsys):
+    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: False)
+    probe = Mock(side_effect=AssertionError("A theme list must not probe the terminal"))
+    monkeypatch.setattr(artwork, "resolve_renderer", probe)
+    assert cli.main(["--list-themes"]) == 0
+    output = capsys.readouterr().out
+    assert "forest" in output and "parchment" in output and "high-contrast" in output
+    probe.assert_not_called()
+    launch[0].assert_not_called()
+    launch[1].assert_not_called()
+
+
+def test_unknown_theme_is_rejected_before_terminal_setup(launch):
+    with pytest.raises(SystemExit) as error:
+        cli.main(["--theme", "missing"])
+    assert error.value.code == 2
     launch[0].assert_not_called()

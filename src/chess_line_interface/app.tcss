@@ -1,57 +1,58 @@
 Screen {
-    background: #101B15;
-    color: #E5EBDD;
+    background: $background;
+    color: $foreground;
     layout: vertical;
 }
 #masthead {
     height: 1;
     padding: 0 3;
-    background: #17251D;
+    background: $surface;
     align-vertical: middle;
 }
 #brand { width: 1fr; height: 1; }
-#edition { width: auto; height: 1; color: #91A796; text-align: right; }
-#toolbar { height: 3; padding: 0 3; background: #17251D; }
+#edition { width: auto; height: 1; color: $cli-muted; text-align: right; }
+#toolbar { height: 3; padding: 0 3; background: $surface; }
 #toolbar Button {
     min-width: 7;
     width: auto;
     margin-right: 1;
     padding: 0 1;
-    background: #22362A;
-    color: #CEDCCA;
-    border: tall #22362A;
+    background: $cli-button;
+    color: $foreground;
+    border: tall $cli-button;
 }
-#toolbar Button:hover { background: #334E3B; border: tall #334E3B; }
-#toolbar Button:focus { border: tall #D5B576; }
-Button.-primary { background: #E6B967; color: #17271C; border: tall #E6B967; }
-#toolbar #clock-button { background: #E6B967; color: #17271C; border: tall #E6B967; }
+#toolbar Button:hover { background: $cli-button-hover; border: tall $cli-button-hover; }
+#toolbar Button:focus { border: tall $accent; }
+Button.-primary { background: $accent; color: $cli-on-accent; border: tall $accent; }
+#toolbar #clock-button { background: $accent; color: $cli-on-accent; border: tall $accent; }
 #workspace { height: 1fr; padding: 0 3; }
 #play-panel { width: 1fr; height: 1fr; align-horizontal: center; padding-right: 2; }
-#board-caption { height: 1; width: 100%; color: #E6B967; text-style: bold; text-align: center; }
+#board-caption { height: 1; width: 100%; color: $accent; text-style: bold; text-align: center; }
 #board-frame { height: auto; width: 100%; align-horizontal: center; }
 ChessBoard { width: auto; height: auto; }
-ChessBoard:focus { background: #14261B; }
-#board-detail { height: 1; width: 100%; text-align: center; color: #93AB99; }
+ChessBoard:focus { background: $panel; }
+#board-detail { height: 1; width: 100%; text-align: center; color: $cli-muted; }
 #material { height: 1; width: 100%; text-align: center; }
 #side-panel { width: 35; height: 1fr; }
-ClockCard { height: 8; padding: 0 1; margin-bottom: 1; border: round #3C5143; background: #19291F; }
-ClockCard.active-clock { border: round #E6B967; background: #27392B; }
-.clock-label { height: 1; color: #AFC2AD; text-style: bold; }
-.clock-digits { height: 3; width: 100%; color: #E8EEDA; display: none; }
-.clock-text { height: 3; content-align: left middle; text-style: bold; color: #E8EEDA; }
-.clock-note { height: 1; color: #94AF9B; }
+ClockCard { height: 8; padding: 0 1; margin-bottom: 1; border: round $cli-border; background: $panel; }
+ClockCard.active-clock { border: round $accent; background: $cli-active-panel; }
+.clock-label { height: 1; color: $foreground; text-style: bold; }
+.clock-digits { height: 3; width: 100%; color: $foreground; display: none; }
+.clock-text { height: 3; content-align: left middle; text-style: bold; color: $foreground; }
+.clock-note { height: 1; color: $cli-muted; }
 ClockCard.show-digits .clock-digits { display: block; }
 ClockCard.show-digits .clock-text { display: none; }
-ClockCard.active-clock .clock-label { color: #E6B967; }
-ClockCard.low-time .clock-digits, ClockCard.low-time .clock-text { color: #F1A285; }
-#score-panel { height: 1fr; min-height: 3; border-top: solid #354D3D; padding-top: 0; }
-#score-title { height: 1; color: #93AB99; text-style: bold; }
+ClockCard.active-clock .clock-label { color: $accent; }
+ClockCard.low-time .clock-digits, ClockCard.low-time .clock-text { color: $error; }
+#score-panel { height: 1fr; min-height: 3; border-top: solid $cli-border; padding-top: 0; }
+#score-title { height: 1; color: $cli-muted; text-style: bold; }
 #score-scroll { height: 1fr; scrollbar-size: 1 1; }
 #score-sheet { height: auto; padding: 1 0; }
-#activity { height: 1; padding: 0 3; content-align-vertical: middle; }
-#move-input { margin: 0 3; height: 3; border: tall #52735B; background: #192B20; }
-#move-input:focus { border: tall #E6B967; }
-Footer { height: 1; background: #17251D; color: #A9BEAD; }
+#activity { height: 1; padding: 0 3; content-align-vertical: middle; color: $cli-muted; }
+#activity.activity-error { color: $error; }
+#move-input { margin: 0 3; height: 3; border: tall $cli-border; background: $panel; }
+#move-input:focus { border: tall $accent; }
+Footer { height: 1; background: $surface; color: $cli-muted; }
 .narrow-screen #masthead { padding: 0 1; }
 .narrow-screen #edition { display: none; }
 .narrow-screen #toolbar { padding: 0 1; }
@@ -74,27 +75,28 @@ Footer { height: 1; background: #17251D; color: #A9BEAD; }
 .short-screen #score-sheet { padding: 0; }
 .tiny-screen #side-panel { width: 20; }
 .tiny-screen #load-button, .tiny-screen #help-button { display: none; }
-ModalScreen { align: center middle; background: #060D08 85%; }
+ModalScreen { align: center middle; background: $background 85%; }
 .dialog {
     width: 74;
     max-width: 96%;
     height: auto;
     max-height: 96%;
     padding: 1 2;
-    background: #19291F;
-    border: round #64876C;
+    background: $panel;
+    border: round $cli-border;
 }
-.dialog-eyebrow { color: #E6B967; text-style: bold; height: 1; }
-.dialog-title { color: #E8EEDA; text-style: bold; height: auto; margin-bottom: 1; }
-.dialog Label { height: 1; color: #AFC2AD; }
-.dialog Input { height: 3; background: #101E16; border: tall #3F5C47; }
-.dialog Input:focus { border: tall #E6B967; }
+.dialog-eyebrow { color: $accent; text-style: bold; height: 1; }
+.dialog-title { color: $foreground; text-style: bold; height: auto; margin-bottom: 1; }
+.dialog Label { height: 1; color: $foreground; }
+.dialog Input { height: 3; background: $background; border: tall $cli-border; }
+.dialog Input:focus { border: tall $accent; }
 .dialog Select { height: 3; margin-bottom: 1; }
 .form-row { height: 5; }
 .form-row > Vertical { width: 1fr; height: auto; }
 .form-row > Vertical:first-child { margin-right: 2; }
-#control-preview { height: auto; min-height: 2; color: #E6B967; padding-top: 1; }
-.form-hint { height: auto; color: #92AC99; margin-top: 1; }
+#control-preview { height: auto; min-height: 2; color: $accent; padding-top: 1; }
+#control-preview.invalid-control { color: $error; }
+.form-hint { height: auto; color: $cli-muted; margin-top: 1; }
 .dialog-buttons { height: 3; margin-top: 1; }
 .dialog-buttons Button { width: auto; min-width: 10; margin-right: 1; }
 #help-dialog { height: 90%; }
@@ -103,3 +105,8 @@ ModalScreen { align: center middle; background: #060D08 85%; }
 #promotion-dialog, #confirm-dialog { width: 66; }
 #load-dialog { max-height: 80%; }
 #save-list { height: auto; max-height: 16; margin: 1 0; }
+#theme-dialog { width: 66; height: 22; }
+#theme-dialog .dialog-title { margin-bottom: 0; }
+#theme-list { height: 1fr; min-height: 5; margin-top: 1; }
+#theme-description { height: 2; color: $foreground; }
+#theme-dialog .form-hint { height: 1; margin-top: 0; }

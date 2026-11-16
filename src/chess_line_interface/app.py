@@ -16,8 +16,16 @@ from textual.widgets import Button, Footer, Input, Static
 
 from .artwork import Renderer, resolve_renderer
 from .game import GameSession
-from .screens import ConfirmScreen, HelpScreen, LoadScreen, NewGameScreen, PromotionScreen
+from .screens import (
+    ConfirmScreen,
+    HelpScreen,
+    LoadScreen,
+    NewGameScreen,
+    PromotionScreen,
+    ThemeScreen,
+)
 from .storage import GameStore, load_game
+from .themes import THEMES, get_color_theme
 from .time_controls import TimeControl, parse_control
 from .widgets import ChessBoard, ClockCard, material_summary, score_sheet
 
@@ -34,6 +42,7 @@ class ChessApp(App[None]):
         Binding("f4", "new_game", "New game"),
         Binding("f5", "flip", "Flip"),
         Binding("f6", "toggle_pieces", "ASCII", show=False),
+        Binding("f7", "theme", "Theme"),
         Binding("ctrl+s", "save", "Save"),
         Binding("ctrl+o", "load", "Load", show=False),
         Binding("ctrl+e", "export", "Export", show=False),
@@ -51,6 +60,7 @@ class ChessApp(App[None]):
         data_dir: Path | None = None,
         show_setup: bool = True,
         ascii_pieces: bool = False,
+        color_theme: str | None = None,
         renderer: Renderer = "auto",
         auto_save: bool = True,
         on_ready: Callable[[], object] | None = None,
@@ -58,6 +68,10 @@ class ChessApp(App[None]):
         super().__init__()
         self.game = game or GameSession(parse_control("untimed"))
         self.store = GameStore(data_dir or Path.cwd() / ".cli-games")
+        self.palette = get_color_theme(color_theme or self.store.load_theme())
+        for palette in THEMES:
+            self.register_theme(palette.as_textual_theme())
+        self.theme = self.palette.id
         self.show_setup = show_setup
         self.ascii_pieces = ascii_pieces
         self.renderer = resolve_renderer(renderer)
@@ -83,12 +97,7 @@ class ChessApp(App[None]):
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="masthead"):
-            yield Static(
-                Text.assemble(
-                    ("CLI", "bold #E6B967"), ("  /  CHESS LINE INTERFACE", "bold #E5EBDD")
-                ),
-                id="brand",
-            )
+            yield Static(self._brand_text(), id="brand")
             yield Static("LOCAL TWO-PLAYER  /  v0.1.0", id="edition")
         with Horizontal(id="toolbar"):
             yield Button("New game", id="new-button")
@@ -97,12 +106,13 @@ class ChessApp(App[None]):
             yield Button("Flip", id="flip-button")
             yield Button("Save", id="save-button")
             yield Button("Load", id="load-button")
+            yield Button("Theme", id="theme-button")
             yield Button("Help", id="help-button")
         with Horizontal(id="workspace"):
             with Vertical(id="play-panel"):
                 yield Static("READY WHEN YOU ARE", id="board-caption")
                 with Vertical(id="board-frame"):
-                    yield ChessBoard(id="board", renderer=self.renderer)
+                    yield ChessBoard(id="board", renderer=self.renderer, palette=self.palette)
                 yield Static("", id="board-detail")
                 yield Static("", id="material")
             with Vertical(id="side-panel"):
@@ -118,7 +128,6 @@ class ChessApp(App[None]):
 
     def on_mount(self) -> None:
         self._game_screen = self.screen
-        self.theme = "textual-dark"
         self._apply_size()
         self.refresh_game()
         self.set_interval(0.1, self._tick)
@@ -162,6 +171,7 @@ class ChessApp(App[None]):
             "load",
             "export",
             "help",
+            "theme",
         }
         if action in board_actions and self._game_screen:
             return self.screen is self._game_screen
@@ -177,8 +187,28 @@ class ChessApp(App[None]):
 
     def say(self, message: str, *, error: bool = False) -> None:
         if self._game_screen:
-            self.main_query("#activity", Static).update(
-                Text(message, style="#F0A28D" if error else "#B5C5B7")
+            activity = self.main_query("#activity", Static)
+            activity.set_class(error, "activity-error")
+            activity.update(Text(message))
+
+    def _brand_text(self) -> Text:
+        return Text.assemble(
+            ("CLI", f"bold {self.palette.accent}"),
+            ("  /  CHESS LINE INTERFACE", f"bold {self.palette.foreground}"),
+        )
+
+    def apply_color_theme(self, name: str) -> None:
+        """Update colors without changing the game, review position, or selected piece."""
+        self.palette = get_color_theme(name)
+        self.theme = self.palette.id
+        if self._game_screen and self._running:
+            self.main_query("#brand", Static).update(self._brand_text())
+            self.main_query("#board", ChessBoard).set_palette(self.palette)
+            self.main_query("#material", Static).update(
+                material_summary(self.display_board, palette=self.palette)
+            )
+            self.main_query("#score-sheet", Static).update(
+                score_sheet(self.game, self.line, self.review_ply, palette=self.palette)
             )
 
     def _tick(self) -> None:
@@ -244,12 +274,12 @@ class ChessApp(App[None]):
         if self.studying:
             detail = f"{self.line}  ·  Ctrl+Left/Right to step  ·  /branch name to explore"
         self.main_query("#board-detail", Static).update(Text(detail))
-        self.main_query("#material", Static).update(material_summary(board))
+        self.main_query("#material", Static).update(material_summary(board, palette=self.palette))
         self.main_query("#score-title", Static).update(
             Text("SCORE SHEET" if self.line == "main" else f"LINE / {self.line}")
         )
         self.main_query("#score-sheet", Static).update(
-            score_sheet(self.game, self.line, self.review_ply)
+            score_sheet(self.game, self.line, self.review_ply, palette=self.palette)
         )
         if self.review_ply is None or self.review_ply == len(self.game.line_moves(self.line)):
             self.main_query("#score-scroll", VerticalScroll).scroll_end(animate=False)
@@ -345,6 +375,7 @@ class ChessApp(App[None]):
             "save-button": self.action_save,
             "load-button": self.action_load,
             "help-button": self.action_help,
+            "theme-button": self.action_theme,
         }
         action = actions.get(event.button.id)
         if action:
@@ -377,6 +408,13 @@ class ChessApp(App[None]):
             self.action_flip()
         elif command == "ascii":
             self.action_toggle_pieces()
+        elif command in {"theme", "themes"}:
+            if argument:
+                self._select_theme(argument)
+            else:
+                self.action_theme()
+            self._tick()
+            return
         elif command == "save":
             self.action_save(argument or "autosave")
         elif command == "export":
@@ -557,6 +595,18 @@ class ChessApp(App[None]):
 
     def action_help(self) -> None:
         self.push_screen(HelpScreen())
+
+    def action_theme(self) -> None:
+        self.push_screen(ThemeScreen(self.palette.id, self.apply_color_theme), self._select_theme)
+
+    def _select_theme(self, name: str | None) -> None:
+        if name is not None:
+            self.apply_color_theme(name)
+            try:
+                self.store.save_theme(self.palette.id)
+                self.say(f"{self.palette.label} theme selected. Remembered for the next launch.")
+            except (OSError, ValueError) as exc:
+                self.say(f"Theme applied, but could not save the preference: {exc}", error=True)
 
     def _persist(self, *, archive: bool = False) -> bool:
         if not self.auto_save:

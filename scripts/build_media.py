@@ -107,7 +107,7 @@ async def build() -> None:
     MEDIA.mkdir(exist_ok=True)
     elapsed = [0.0]
     game = GameSession(parse_control("3+2"), now=lambda: elapsed[0])
-    app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel")
+    app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="forest")
     frames: list[Image.Image] = []
     async with app.run_test(size=(120, 38)) as pilot:
         await pilot.pause()

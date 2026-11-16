@@ -14,6 +14,37 @@ Legal moves, checks, castling, en passant, promotions (including underpromotion)
 checkmate, stalemate, and standard automatic draw conditions use python-chess.
 Both humans share the keyboard; there is no computer opponent or online account.
 
+## Choose a color theme
+
+Press **F7**, click **Theme** in the toolbar, or enter `/theme` (also `/themes`).
+Use Up/Down to preview a theme across the interface and board. Press **Enter** or
+**Use theme** to keep it; **Escape** or **Cancel** restores your previous colors.
+As with other dialogs, a running game clock continues while the picker is open.
+
+| Theme ID | Appearance |
+| --- | --- |
+| `forest` | Original dark green interface, cream and green squares, golden accents |
+| `midnight` | Navy interface, cool blue squares, icy blue accents |
+| `walnut` | Warm brown interface, wood-toned squares, amber accents |
+| `plum` | Violet interface, lavender squares, lilac accents |
+| `parchment` | Light cream interface, brown text, sand-colored squares |
+| `high-contrast` | Black interface, bright text, gray squares, yellow accents |
+
+Select directly with `/theme midnight`, or choose at startup:
+
+```sh
+python play.py --theme midnight
+python play.py --list-themes
+```
+
+The picker and `/theme NAME` remember your selection in
+**`.cli-games/settings/preferences.json`**, using the same `--data-dir` as your
+games. A startup `--theme` overrides that preference for the current launch.
+Preferences are separate from saved games and PGN files. Theme changes preserve
+your game, replay position, and selected piece, and work with PNG, text, and ASCII boards.
+
+[View all six themes, exact palette swatches, and the picker →](THEMES.md)
+
 ## Save, resume, and export
 
 Games autosave after moves, on relevant actions, and every five seconds during
@@ -80,6 +111,7 @@ then press F2 to resume the actual game. Branches are untimed and saved with the
 | F4 | New game and time settings |
 | F5 | Flip board |
 | F6 | PNG pieces / ASCII |
+| F7 | Choose and preview a color theme |
 | Ctrl+S | Save |
 | Ctrl+O | Open a saved game |
 | Ctrl+E | Export PGN |

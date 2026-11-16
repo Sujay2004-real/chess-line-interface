@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Six coordinated color themes: Forest, Midnight, Walnut, Plum, Parchment, and High Contrast.
+- A keyboard- and mouse-accessible theme picker with live previews, apply, and cancel.
+  Open it with F7, the Theme toolbar button, or `/theme`.
+- Remembered theme preferences, `/theme NAME`, and `--theme` / `--list-themes` startup options.
+  Themes cover the interface, clocks, dialogs, board, and move highlights in every renderer.
+- A dedicated visual theme gallery, complete labeled palette swatches with hex values,
+  a picker preview, and a reproducible documentation media builder.
+
 ## 0.1.0 — 2026-11-15
 
 The first playable release of **Chess Line Interface (CLI)**.

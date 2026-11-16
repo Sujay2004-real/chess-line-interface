@@ -69,7 +69,9 @@ async def capture() -> None:
         for move in ("e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"):
             elapsed[0] += 6
             game.play(move)
-        app = ChessApp(game, show_setup=False, auto_save=False, renderer=renderer)
+        app = ChessApp(
+            game, show_setup=False, auto_save=False, renderer=renderer, color_theme="forest"
+        )
         async with app.run_test(size=size) as pilot:
             await pilot.pause()
             if renderer == "sixel":

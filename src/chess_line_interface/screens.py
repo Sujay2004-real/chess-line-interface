@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
+from rich.style import Style
 from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
@@ -12,6 +14,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Label, Markdown, OptionList, Select, Static
 from textual.widgets.option_list import Option
 
+from .themes import THEMES, ColorTheme, get_color_theme
 from .time_controls import PRESETS, TimeControl, parse_control
 
 HELP = """
@@ -25,6 +28,9 @@ focus the board with Tab and use arrow keys and Enter/Space.
 
 * **F2** starts, pauses, or resumes. **F4** opens a new game.
 * **F5** flips the board. **F6** switches between PNG pieces and ASCII letters.
+* **F7** or **/theme** opens the color picker. Browse to preview, Enter to keep,
+  or Escape to cancel. **/theme midnight** selects a theme directly.
+  Themes recolor the board and interface and are remembered for the next launch.
 * **/draw** offers a draw; make your move, then your opponent can **/accept**.
 * **/claim** claims a current threefold or fifty-move draw. **/claim Nf3** declares
   the intended move when that move would make the claim possible.
@@ -121,12 +127,15 @@ class NewGameScreen(ModalScreen[tuple[TimeControl, str, str] | None]):
 
     @on(Input.Changed, "#time-spec")
     def preview_control(self, event: Input.Changed) -> None:
+        preview = self.query_one("#control-preview", Static)
         try:
             control = parse_control(event.value)
-            self.query_one("#control-preview", Static).update(Text(control.description))
+            preview.update(Text(control.description))
+            preview.remove_class("invalid-control")
             self.query_one("#start-game", Button).disabled = False
         except ValueError as exc:
-            self.query_one("#control-preview", Static).update(Text(str(exc), style="#F0A28D"))
+            preview.update(Text(str(exc)))
+            preview.add_class("invalid-control")
             self.query_one("#start-game", Button).disabled = True
 
     @on(Button.Pressed, "#start-game")
@@ -150,6 +159,78 @@ class NewGameScreen(ModalScreen[tuple[TimeControl, str, str] | None]):
 
     @on(Button.Pressed, "#cancel-game")
     def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
+class ThemeScreen(ModalScreen[str | None]):
+    BINDINGS = [("escape,f7", "cancel", "Cancel")]
+
+    def __init__(self, current: str, on_preview: Callable[[str], None]) -> None:
+        super().__init__()
+        self.original = get_color_theme(current).id
+        self._preview_callback = on_preview
+        self._choice_finished = False
+
+    def _option_prompt(self, theme: ColorTheme) -> Text:
+        prompt = Text()
+        prompt.append("  ", Style(bgcolor=theme.light_square))
+        prompt.append("  ", Style(bgcolor=theme.dark_square))
+        prompt.append(f"  {theme.label}", style="bold")
+        prompt.append(" / dark" if theme.dark else " / light")
+        if theme.id == self.original:
+            prompt.append(" (current)")
+        return prompt
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog", id="theme-dialog"):
+            yield Static("MAKE IT YOURS", classes="dialog-eyebrow")
+            yield Static("Choose a color theme.", classes="dialog-title")
+            yield OptionList(
+                *(Option(self._option_prompt(theme), id=theme.id) for theme in THEMES),
+                id="theme-list",
+            )
+            yield Static("", id="theme-description", markup=False)
+            yield Static("Up/Down preview  /  Enter apply  /  Esc cancel", classes="form-hint")
+            with Horizontal(classes="dialog-buttons"):
+                yield Button("Use theme", variant="primary", id="apply-theme")
+                yield Button("Cancel", id="cancel-theme")
+
+    def on_mount(self) -> None:
+        options = self.query_one("#theme-list", OptionList)
+        options.highlighted = options.get_option_index(self.original)
+        options.focus()
+        self.query_one("#theme-description", Static).update(
+            get_color_theme(self.original).description
+        )
+
+    @on(OptionList.OptionHighlighted, "#theme-list")
+    def preview_theme(self, event: OptionList.OptionHighlighted) -> None:
+        event.stop()
+        # Ignore an initial highlight superseded by the current-theme selection at mount.
+        if self._choice_finished or event.option_index != event.option_list.highlighted:
+            return
+        assert event.option.id is not None
+        theme = get_color_theme(event.option.id)
+        self.query_one("#theme-description", Static).update(theme.description)
+        self._preview_callback(theme.id)
+
+    @on(OptionList.OptionSelected, "#theme-list")
+    def select_theme(self, event: OptionList.OptionSelected) -> None:
+        event.stop()
+        self._choice_finished = True
+        self.dismiss(event.option.id)
+
+    @on(Button.Pressed, "#apply-theme")
+    def apply_theme(self) -> None:
+        options = self.query_one("#theme-list", OptionList)
+        if options.highlighted is not None:
+            self._choice_finished = True
+            self.dismiss(options.get_option_at_index(options.highlighted).id)
+
+    @on(Button.Pressed, "#cancel-theme")
+    def action_cancel(self) -> None:
+        self._choice_finished = True
+        self._preview_callback(self.original)
         self.dismiss(None)
 
 

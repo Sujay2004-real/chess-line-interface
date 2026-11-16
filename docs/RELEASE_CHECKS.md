@@ -64,3 +64,24 @@ is a deterministic walkthrough, with checks for the played move sequence and
 the final replay position. It is labeled as an app-rendered preview, and a
 static alternative is provided. The cover and documentation images are stored
 in the repository so they do not depend on external image hosting.
+
+## Theme mini-update — unreleased
+
+Checked locally on **Windows with Python 3.14.6**, 2026-11-16.
+
+- **177 tests passed**, with the same Unix-only symlink check skipped on Windows.
+  The added checks cover all six themes in text, Sixel, and Kitty boards,
+  preservation of live game state and piece selection, keyboard and mouse
+  confirmation, preview cancellation, saved preferences, unreadable preferences,
+  write failures, and command-line theme options.
+- The picker was exercised at **80×24** and **120×44**, including live clock
+  updates while the dialog is open.
+- Ruff lint and formatting checks passed, and both the source distribution and
+  wheel built successfully.
+- App-rendered PNG previews of all six color schemes and the light-theme picker
+  were generated and visually checked. These are application previews using the
+  mounted board image, rather than captures of a desktop terminal.
+- The committed showcase includes six captioned board previews, a text-board
+  picker preview, and SVG/PNG charts showing all **120 palette swatches** with
+  their exact hex values. `scripts/build_theme_media.py` regenerates these assets
+  and checks that the demonstration's moves, position, and clocks remain intact.

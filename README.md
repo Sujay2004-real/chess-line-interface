@@ -13,7 +13,8 @@ with large PNG pieces, real clocks, and room to explore the game afterwards.
 [![GPL 3.0 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-7F9B85)](LICENSE)
 
 [Start playing](#start-playing) · [Watch the demo](#see-it-in-action) ·
-[Time controls](docs/TIME_CONTROLS.md) · [Controls and saves](docs/PLAYING.md) ·
+[Theme gallery](#theme-gallery) · [Time controls](docs/TIME_CONTROLS.md) ·
+[Controls and saves](docs/PLAYING.md) ·
 [PNG setup](docs/TERMINALS.md)
 
 ## Start playing
@@ -92,6 +93,54 @@ board opens ready; press **F2** when both players are ready. Base numbers mean
 **minutes** and bonuses mean **seconds**: `3+2` is three minutes plus two seconds
 after each completed move. [All presets and clock rules →](docs/TIME_CONTROLS.md)
 
+## Make it yours
+
+Press **F7**, click **Theme**, or type `/theme` to choose a color scheme.
+Browse to preview it, press Enter to keep it, or Escape to cancel.
+
+Choose **Forest**, **Midnight**, **Walnut**, **Plum**, **Parchment** (a light theme),
+or **High Contrast**. Each theme coordinates the board, highlights, clocks, and
+dialogs, including text and ASCII boards. Your choice is remembered for later launches.
+
+```sh
+python play.py --theme midnight
+python play.py --list-themes
+```
+
+`--theme` overrides the remembered choice for that launch.
+[Theme controls, color swatches, and preferences →](docs/THEMES.md)
+
+## Theme gallery
+
+### Color palettes
+
+All **20 interface and board colors** for each theme, with labeled swatches and
+exact hex values. Click the chart for a scalable view.
+
+[![All six themes with complete labeled color palettes and hex values](docs/media/themes/palettes.png)](docs/media/themes/palettes.svg)
+
+### Board previews
+
+See every color scheme on the same board, after **1. e4 e5 2. Nf3**.
+These are app-rendered previews with the actual bundled PNG pieces.
+Click a preview to view it at full size.
+
+| Forest — green and gold | Midnight — navy and blue |
+| :---: | :---: |
+| [![Forest theme: green board and golden accents](docs/media/themes/forest.png)](docs/media/themes/forest.png) | [![Midnight theme: cool blue board and navy panels](docs/media/themes/midnight.png)](docs/media/themes/midnight.png) |
+
+| Walnut — wood and amber | Plum — violet and lavender |
+| :---: | :---: |
+| [![Walnut theme: warm brown panels and wood-toned squares](docs/media/themes/walnut.png)](docs/media/themes/walnut.png) | [![Plum theme: violet panels and lavender squares](docs/media/themes/plum.png)](docs/media/themes/plum.png) |
+
+| Parchment — light cream and brown | High Contrast — black and yellow |
+| :---: | :---: |
+| [![Parchment light theme: cream panels and sand-colored squares](docs/media/themes/parchment.png)](docs/media/themes/parchment.png) | [![High Contrast theme: black panels, bright text, and gray squares](docs/media/themes/high-contrast.png)](docs/media/themes/high-contrast.png) |
+
+**[Compare every palette color →](docs/THEMES.md#every-palette-color)** —
+labeled swatches and exact hex values for backgrounds, text, buttons, clocks,
+board squares, and move highlights. **F7** opens the live picker in the app.
+
 ## A few keys to remember
 
 | Key | Action | Key | Action |
@@ -100,6 +149,7 @@ after each completed move. [All presets and clock rules →](docs/TIME_CONTROLS.
 | F2 | Start / pause / resume | F5 | Flip board |
 | F3 | Replay / live board | F6 | PNG pieces / letters |
 | Ctrl+S | Save | Ctrl+Q | Save and quit |
+| F7 | Choose theme | Ctrl+O | Load |
 
 Use `/save evening` and `/export evening` to keep a game, or launch with
 `python play.py --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)
@@ -107,6 +157,7 @@ Use `/save evening` and `/export evening` to keep a game, or launch with
 ## Documentation
 
 - [Playing](docs/PLAYING.md) — moves, shortcuts, saves, PGN, and variations.
+- [Color themes](docs/THEMES.md) — visual gallery, exact palette swatches, picker, and preferences.
 - [Time controls](docs/TIME_CONTROLS.md) — presets, custom syntax, and exact clock behavior.
 - [PNG and terminal setup](docs/TERMINALS.md) — automatic installation, diagnostics, and troubleshooting.
 - [Contributing](CONTRIBUTING.md) — development, tests, architecture, and visual asset generation.

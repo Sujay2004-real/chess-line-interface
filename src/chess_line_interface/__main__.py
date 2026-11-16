@@ -23,6 +23,7 @@ from .terminal_setup import (
     terminal_name,
     valid_terminal_request,
 )
+from .themes import THEMES
 from .time_controls import PRESETS, parse_control
 
 
@@ -48,6 +49,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--black", default="Black", help="Black player's name.")
     parser.add_argument(
         "--ascii", action="store_true", help="Use uppercase/lowercase letters for pieces."
+    )
+    parser.add_argument(
+        "--theme",
+        choices=tuple(theme.id for theme in THEMES),
+        help="Color theme for this launch (default: your remembered choice). F7 opens the picker.",
+    )
+    parser.add_argument(
+        "--list-themes", action="store_true", help="List the available interface and board themes."
     )
     parser.add_argument(
         "--renderer",
@@ -83,6 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--resume", action="store_true", help="Open the latest autosave.")
     source.add_argument("--fen", metavar="FEN", help="Begin from a valid standard-chess position.")
     args = parser.parse_args(arguments)
+    if args.list_themes:
+        print("CHESS LINE INTERFACE / COLOR THEMES\n")
+        for theme in THEMES:
+            print(f"{theme.id:<16} {theme.label:<15} {theme.description}")
+        print("\nUse --theme NAME at launch, or F7 / /theme while playing.")
+        return 0
     if args.list_controls:
         print("CHESS LINE INTERFACE / TIME CONTROLS\n")
         print(f"{'ID':<18} {'CATEGORY':<16} CONTROL")
@@ -181,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         game,
         data_dir=args.data_dir,
         ascii_pieces=args.ascii,
+        color_theme=args.theme,
         renderer=renderer,
         show_setup=not (args.time or args.load or args.resume or args.fen),
         on_ready=(

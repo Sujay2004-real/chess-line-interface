@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from .game import GameSession
+from .themes import DEFAULT_THEME, get_color_theme
 
 MAX_SAVE_BYTES = 8 * 1024 * 1024
 
@@ -50,6 +51,26 @@ class GameStore:
     @property
     def autosave(self) -> Path:
         return self.directory / "autosave.json"
+
+    @property
+    def preferences(self) -> Path:
+        # A subdirectory keeps preferences out of the saved-game picker and named saves.
+        return self.directory / "settings" / "preferences.json"
+
+    def load_theme(self) -> str:
+        try:
+            data = json.loads(self.preferences.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("schema") == 1:
+                name = data.get("theme")
+                if isinstance(name, str):
+                    return get_color_theme(name).id
+        except (OSError, ValueError):
+            pass
+        return DEFAULT_THEME.id
+
+    def save_theme(self, name: str) -> None:
+        theme = get_color_theme(name)
+        atomic_write(self.preferences, json.dumps({"schema": 1, "theme": theme.id}) + "\n")
 
     def save(self, session: GameSession, name: str = "autosave") -> Path:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", name):
