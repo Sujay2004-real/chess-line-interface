@@ -15,9 +15,13 @@ from textual.screen import Screen
 from textual.widgets import Button, Footer, Input, Static
 
 from .artwork import Renderer, resolve_renderer
+from .draw_rules import DrawAction, is_dead_position
+from .formats import NewGameOptions
 from .game import GameSession
+from .move_validation import parse_move
 from .screens import (
     ConfirmScreen,
+    DrawScreen,
     HelpScreen,
     LoadScreen,
     NewGameScreen,
@@ -26,7 +30,7 @@ from .screens import (
 )
 from .storage import GameStore, load_game
 from .themes import THEMES, get_color_theme
-from .time_controls import TimeControl, parse_control
+from .time_controls import parse_control
 from .widgets import ChessBoard, ClockCard, material_summary, score_sheet
 
 
@@ -43,6 +47,7 @@ class ChessApp(App[None]):
         Binding("f5", "flip", "Flip"),
         Binding("f6", "toggle_pieces", "ASCII", show=False),
         Binding("f7", "theme", "Theme"),
+        Binding("f8", "draw", "Draw"),
         Binding("ctrl+s", "save", "Save"),
         Binding("ctrl+o", "load", "Load", show=False),
         Binding("ctrl+e", "export", "Export", show=False),
@@ -107,6 +112,7 @@ class ChessApp(App[None]):
             yield Button("Save", id="save-button")
             yield Button("Load", id="load-button")
             yield Button("Theme", id="theme-button")
+            yield Button("Draw", id="draw-button")
             yield Button("Help", id="help-button")
         with Horizontal(id="workspace"):
             with Vertical(id="play-panel"):
@@ -172,6 +178,7 @@ class ChessApp(App[None]):
             "export",
             "help",
             "theme",
+            "draw",
         }
         if action in board_actions and self._game_screen:
             return self.screen is self._game_screen
@@ -234,9 +241,18 @@ class ChessApp(App[None]):
                 self.game, studying=self.studying
             )
         clock = self.game.clock
+        claims = self.game.draw_claims()
         if self.line != "main":
-            side = "White" if self.display_board.turn else "Black"
-            caption = f"VARIATION / {self.line}  ·  {side} to move"
+            board = self.display_board
+            outcome = board.outcome(claim_draw=False)
+            if outcome:
+                reason = outcome.termination.name.replace("_", " ").capitalize()
+                caption = f"VARIATION / {reason}"
+            elif is_dead_position(board):
+                caption = "VARIATION / Dead position"
+            else:
+                side = "White" if board.turn else "Black"
+                caption = f"VARIATION / {self.line}  ·  {side} to move"
         elif self.review_ply is not None:
             caption = f"REPLAY / {self.review_ply} OF {len(self.game.moves)} HALF-MOVES"
         elif self.game.result:
@@ -257,6 +273,12 @@ class ChessApp(App[None]):
                 caption += " / CHECK"
             if self.game.draw_offer is not None:
                 caption += " / DRAW OFFERED"
+        if not self.studying and not self.game.result:
+            if self.game.draw_offer is not None:
+                recipient = "BLACK" if self.game.draw_offer else "WHITE"
+                caption = f"DRAW OFFER / {recipient}: F8 TO REPLY"
+            elif claims:
+                caption += " / F8 CLAIM DRAW"
         self.main_query("#board-caption", Static).update(Text(caption))
         button = self.main_query("#clock-button", Button)
         button.label = "Pause" if clock.running else ("Resume" if clock.started else "Start")
@@ -264,13 +286,22 @@ class ChessApp(App[None]):
         self.main_query("#review-button", Button).label = (
             "Live board" if self.studying else "Review"
         )
+        draw_button = self.main_query("#draw-button", Button)
+        draw_button.label = (
+            "Claim" if claims else ("Reply" if self.game.draw_offer is not None else "Draw")
+        )
+        draw_button.disabled = self.studying or self.game.result is not None
+        draw_button.set_class(bool(claims), "draw-available")
 
     def refresh_game(self) -> None:
         board = self.display_board
         self.main_query("#board", ChessBoard).set_position(
             board, flipped=self.flipped, ascii_pieces=self.ascii_pieces
         )
-        detail = f"{'Black' if self.flipped else 'White'} at bottom  ·  {self.game.control.name}"
+        detail = (
+            f"{self.game.format_label}  ·  {'Black' if self.flipped else 'White'} at bottom"
+            f"  ·  {self.game.control.name}"
+        )
         if self.studying:
             detail = f"{self.line}  ·  Ctrl+Left/Right to step  ·  /branch name to explore"
         self.main_query("#board-detail", Static).update(Text(detail))
@@ -348,6 +379,23 @@ class ChessApp(App[None]):
                     self._play_from_board(candidates[0].uci())
                 return
         piece = board.piece_at(square)
+        selected = board.piece_at(widget.selected) if widget.selected is not None else None
+        castle_attempt = (
+            selected == chess.Piece(chess.KING, board.turn)
+            and piece == chess.Piece(chess.ROOK, board.turn)
+            and chess.square_rank(widget.selected) == chess.square_rank(square)
+        )
+        if widget.selected is not None and (
+            not piece or piece.color != board.turn or castle_attempt
+        ):
+            move = chess.square_name(widget.selected) + chess.square_name(square)
+            try:
+                parsed = parse_move(board, move)
+            except ValueError as exc:
+                self.say(str(exc), error=True)
+            else:
+                self._play_from_board(parsed.uci())
+            return
         if piece and piece.color == board.turn:
             widget.selected = square
             widget.refresh()
@@ -356,7 +404,12 @@ class ChessApp(App[None]):
                 f"on {chess.square_name(square)} selected. Choose a highlighted square."
             )
         else:
-            self.say("Select one of the current player's pieces first.")
+            reason = (
+                f"{'White' if board.turn else 'Black'} to move; that is the opponent's piece."
+                if piece
+                else f"no piece on {chess.square_name(square)}."
+            )
+            self.say(f"Move not legal: {reason}", error=True)
 
     def _play_from_board(self, move: str) -> None:
         try:
@@ -376,6 +429,7 @@ class ChessApp(App[None]):
             "load-button": self.action_load,
             "help-button": self.action_help,
             "theme-button": self.action_theme,
+            "draw-button": self.action_draw,
         }
         action = actions.get(event.button.id)
         if action:
@@ -394,10 +448,11 @@ class ChessApp(App[None]):
         elif command == "new":
             if argument:
                 self._new_game(
-                    (
+                    NewGameOptions(
                         parse_control(argument),
                         self.game.players[chess.WHITE],
                         self.game.players[chess.BLACK],
+                        self.game.variant,
                     )
                 )
             else:
@@ -462,15 +517,30 @@ class ChessApp(App[None]):
             self.review_ply = len(self.game.variations[self.line])
             self._persist()
         elif command == "draw":
-            self._require_live()
-            self.game.offer_draw()
-            self.say("Draw offered. Make your move; your opponent can then /accept or play on.")
+            self._handle_draw_action(DrawAction("offer", color=self._draw_color(argument)))
+            return
+        elif command == "draws":
+            self.action_draw()
+            return
         elif command == "accept":
-            self._require_live()
-            self.game.accept_draw()
+            color = (
+                self._draw_color(argument)
+                if argument
+                else (None if self.game.draw_offer is None else not self.game.draw_offer)
+            )
+            self._handle_draw_action(DrawAction("accept", color=color))
+            return
+        elif command == "decline":
+            color = (
+                self._draw_color(argument)
+                if argument
+                else (None if self.game.draw_offer is None else not self.game.draw_offer)
+            )
+            self._handle_draw_action(DrawAction("decline", color=color))
+            return
         elif command == "claim":
-            self._require_live()
-            self.game.claim_draw(argument or None)
+            self._handle_draw_action(DrawAction("claim", move=argument or None))
+            return
         elif command == "resign":
             self._require_live()
             side = self.game.side_to_move
@@ -500,23 +570,37 @@ class ChessApp(App[None]):
     def action_new_game(self) -> None:
         self.push_screen(
             NewGameScreen(
-                self.game.control, self.game.players[chess.WHITE], self.game.players[chess.BLACK]
+                self.game.control,
+                self.game.players[chess.WHITE],
+                self.game.players[chess.BLACK],
+                variant=self.game.variant,
             ),
             self._new_game,
         )
 
-    def _new_game(self, selection: tuple[TimeControl, str, str] | None) -> None:
+    def _new_game(self, selection: NewGameOptions | None) -> None:
         if selection is None:
+            return
+        try:
+            game = GameSession(
+                selection.control,
+                selection.white,
+                selection.black,
+                variant=selection.variant,
+                chess960_position=selection.chess960_position,
+            )
+        except ValueError as exc:
+            self.say(str(exc), error=True)
             return
         if self.game.clock.started or self.game.moves or self.game.variations:
             if not self._persist(archive=True):
                 return
-        self.game = GameSession(*selection)
+        self.game = game
         self.line, self.review_ply = "main", None
         self._shown_result = None
         self.game.start()
         self.refresh_game()
-        self.say(self.game.control.description)
+        self.say(f"{self.game.format_label}. {self.game.control.description}")
         self.main_query("#move-input", Input).focus()
         self._persist()
 
@@ -595,6 +679,48 @@ class ChessApp(App[None]):
 
     def action_help(self) -> None:
         self.push_screen(HelpScreen())
+
+    @staticmethod
+    def _draw_color(argument: str) -> chess.Color | None:
+        if not argument:
+            return None
+        if argument.lower() not in {"white", "black"}:
+            raise ValueError("Choose a draw participant: white or black.")
+        return argument.lower() == "white"
+
+    def action_draw(self) -> None:
+        try:
+            self._require_live()
+            self.game.tick()
+            if self.game.result:
+                raise ValueError(f"Game over: {self.game.result.reason}.")
+            self.push_screen(DrawScreen(self.game), self._handle_draw_action)
+        except ValueError as exc:
+            self.say(str(exc), error=True)
+
+    def _handle_draw_action(self, action: DrawAction | None) -> None:
+        if action is None:
+            return
+        try:
+            self._require_live()
+            if action.command == "offer":
+                self.game.offer_draw(action.color)
+                offered = "White" if self.game.draw_offer else "Black"
+                recipient = "Black" if self.game.draw_offer else "White"
+                self.say(f"{offered} offers a draw. {recipient}: F8, /accept, or /decline.")
+            elif action.command == "accept":
+                self.game.accept_draw(action.color)
+            elif action.command == "decline":
+                self.game.decline_draw(action.color)
+                self.say("Draw offer declined. Play continues.")
+            elif action.command == "claim":
+                self.game.claim_draw(action.move)
+            else:
+                raise ValueError("Unknown draw action.")
+        except ValueError as exc:
+            self.say(str(exc), error=True)
+        self._tick()
+        self._persist(archive=True)
 
     def action_theme(self) -> None:
         self.push_screen(ThemeScreen(self.palette.id, self.apply_color_theme), self._select_theme)

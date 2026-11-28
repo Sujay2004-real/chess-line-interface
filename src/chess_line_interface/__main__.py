@@ -8,10 +8,10 @@ import sys
 import zipfile
 from pathlib import Path
 
-import chess
-
 from . import __version__
+from .formats import FORMATS
 from .game import GameSession
+from .native import backend_name
 from .storage import load_game
 from .terminal_setup import (
     SetupError,
@@ -47,6 +47,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--white", default="White", help="White player's name.")
     parser.add_argument("--black", default="Black", help="Black player's name.")
+    parser.add_argument(
+        "--variant",
+        choices=tuple(format.id for format in FORMATS),
+        help="Game format (default: standard).",
+    )
+    parser.add_argument(
+        "--chess960-position",
+        type=int,
+        metavar="0-959",
+        help="Scharnagl starting index; otherwise Chess960 chooses a random start.",
+    )
+    parser.add_argument("--list-variants", action="store_true", help="List supported game formats.")
     parser.add_argument(
         "--ascii", action="store_true", help="Use uppercase/lowercase letters for pieces."
     )
@@ -90,8 +102,15 @@ def main(argv: list[str] | None = None) -> int:
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--load", type=Path, metavar="FILE", help="Open a JSON save or PGN file.")
     source.add_argument("--resume", action="store_true", help="Open the latest autosave.")
-    source.add_argument("--fen", metavar="FEN", help="Begin from a valid standard-chess position.")
+    source.add_argument(
+        "--fen", metavar="FEN", help="Begin from a valid position in the chosen format."
+    )
     args = parser.parse_args(arguments)
+    if args.list_variants:
+        print("CHESS LINE INTERFACE / GAME FORMATS\n")
+        for format in FORMATS:
+            print(f"{format.id:<12} {format.label:<12} {format.description}")
+        return 0
     if args.list_themes:
         print("CHESS LINE INTERFACE / COLOR THEMES\n")
         for theme in THEMES:
@@ -112,6 +131,10 @@ def main(argv: list[str] | None = None) -> int:
         from .artwork import resolve_renderer
 
         doctor(resolve_renderer() if interactive else None)
+        try:
+            print(f"Chess960 starting positions: {backend_name()} backend")
+        except ValueError as exc:
+            print(f"Native core unavailable: {exc}")
         return 0
     if args.setup_terminal:
         try:
@@ -131,13 +154,22 @@ def main(argv: list[str] | None = None) -> int:
         if args.load or args.resume:
             if args.time:
                 parser.error("A saved game keeps its original time control; omit --time.")
+            if args.variant or args.chess960_position is not None:
+                parser.error(
+                    "A saved game keeps its original format; omit the variant/index options."
+                )
             game = load_game(args.load or args.data_dir / "autosave.json")
         else:
+            if args.fen is not None and args.chess960_position is not None:
+                parser.error("Choose a FEN or a Chess960 starting index, not both.")
             game = GameSession(
                 parse_control(args.time or "untimed"),
                 args.white,
                 args.black,
-                fen=args.fen or chess.STARTING_FEN,
+                fen=args.fen,
+                variant=args.variant
+                or ("chess960" if args.chess960_position is not None else "standard"),
+                chess960_position=args.chess960_position,
             )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
@@ -198,7 +230,14 @@ def main(argv: list[str] | None = None) -> int:
         ascii_pieces=args.ascii,
         color_theme=args.theme,
         renderer=renderer,
-        show_setup=not (args.time or args.load or args.resume or args.fen),
+        show_setup=not (
+            args.time
+            or args.load
+            or args.resume
+            or args.fen
+            or args.variant
+            or args.chess960_position is not None
+        ),
         on_ready=(
             (lambda: report_terminal_start(args._terminal_child, renderer))
             if args._terminal_child

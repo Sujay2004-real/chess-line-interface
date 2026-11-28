@@ -1,4 +1,4 @@
-"""Orthodox chess, results, and untimed variations, independent of the terminal UI."""
+"""Standard/Chess960 games, results, and variations independent of the terminal UI."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ import chess
 import chess.pgn
 
 from .clock import COLORS, GameClock
+from .draw_rules import DrawClaim, available_claims, is_dead_position
+from .formats import create_board
+from .move_validation import parse_move
 from .time_controls import TimeControl, format_clock, parse_control
 
 
@@ -34,23 +37,6 @@ class MoveRecord:
     black_seconds: float
 
 
-def parse_move(board: chess.Board, text: str) -> chess.Move:
-    move_text = text.strip().replace("0-0", "O-O")
-    try:
-        move = board.parse_san(move_text)
-    except ValueError:
-        try:
-            move = board.parse_uci(move_text.lower())
-        except ValueError as exc:
-            raise ValueError(
-                "That move is not legal here. Try e4, Nf3, O-O, or e2e4. Promote with e8=Q."
-            ) from exc
-    # python-chess accepts analysis null moves; they are never legal in a played game.
-    if not move or move not in board.legal_moves:
-        raise ValueError("Passing a turn is not a legal chess move.")
-    return move
-
-
 class GameSession:
     def __init__(
         self,
@@ -58,13 +44,18 @@ class GameSession:
         white: str = "White",
         black: str = "Black",
         *,
-        fen: str = chess.STARTING_FEN,
+        fen: str | None = None,
+        variant: str = "standard",
+        chess960_position: int | None = None,
         now: Callable[[], float] = time.monotonic,
         wall_now: Callable[[], float] = time.time,
     ) -> None:
-        self.board = chess.Board(fen)
+        self.board, self.chess960_position = create_board(
+            variant, fen=fen, chess960_position=chess960_position
+        )
+        self.variant = variant
         if not self.board.is_valid():
-            raise ValueError("The starting position is not a valid standard chess position.")
+            raise ValueError(f"The starting position is not valid for {self.format_label}.")
         self.root_fen = self.board.fen()
         self.control = control
         self.players = {
@@ -76,6 +67,8 @@ class GameSession:
         self.variations: dict[str, list[str]] = {}
         self.result: GameResult | None = None
         self.draw_offer: chess.Color | None = None
+        self._draw_claim_key: tuple[str, bool, int] | None = None
+        self._draw_claim_cache: tuple[DrawClaim, ...] = ()
         self.id = uuid.uuid4().hex[:12]
         self.created_at = datetime.now(UTC).isoformat()
         self._finish_if_over()
@@ -83,6 +76,19 @@ class GameSession:
     @property
     def side_to_move(self) -> str:
         return "White" if self.board.turn else "Black"
+
+    @property
+    def format_label(self) -> str:
+        if self.variant == "standard":
+            return "Standard"
+        return (
+            f"Chess960 #{self.chess960_position}"
+            if self.chess960_position is not None
+            else "Chess960 / custom position"
+        )
+
+    def root_board(self) -> chess.Board:
+        return chess.Board(self.root_fen, chess960=self.variant == "chess960")
 
     def start(self) -> None:
         if self.result:
@@ -136,6 +142,21 @@ class GameSession:
         outcome = self.board.outcome(claim_draw=False)
         if outcome:
             self._finish(outcome.winner, outcome.termination.name.replace("_", " ").capitalize())
+        elif is_dead_position(self.board):
+            self._finish(None, "Dead position")
+
+    def draw_claims(self) -> tuple[DrawClaim, ...]:
+        if self.result:
+            return ()
+        key = (self.board.fen(), self.board.chess960, len(self.board.move_stack))
+        if key != self._draw_claim_key:
+            self._draw_claim_cache = available_claims(self.board)
+            self._draw_claim_key = key
+        return self._draw_claim_cache
+
+    @property
+    def agreement_available(self) -> bool:
+        return self.result is None and self.clock.started and len(self.moves) >= 2
 
     def resign(self) -> None:
         self.tick()
@@ -143,19 +164,45 @@ class GameSession:
             raise ValueError("The game has already ended.")
         self._finish(not self.board.turn, f"{self.side_to_move} resigned")
 
-    def offer_draw(self) -> None:
+    def offer_draw(self, color: chess.Color | None = None) -> None:
         self.tick()
         if self.result:
             raise ValueError("The game has already ended.")
-        self.draw_offer = self.board.turn
+        if not self.agreement_available:
+            raise ValueError("Both players must make an initial move before agreeing a draw.")
+        if self.draw_offer is not None:
+            raise ValueError("A draw offer is already pending.")
+        if color is not None and type(color) is not bool:
+            raise ValueError("Choose a draw participant: White or Black.")
+        self.draw_offer = self.board.turn if color is None else color
 
-    def accept_draw(self) -> None:
+    def accept_draw(self, color: chess.Color | None = None) -> None:
         self.tick()
         if self.result:
             raise ValueError("The game has already ended.")
-        if self.draw_offer is None or self.draw_offer == self.board.turn:
-            raise ValueError("Your opponent can accept the draw after you make your move.")
+        if self.draw_offer is None:
+            raise ValueError("There is no draw offer to accept.")
+        if color is not None and type(color) is not bool:
+            raise ValueError("Choose a draw participant: White or Black.")
+        recipient = self.board.turn if color is None else color
+        if recipient == self.draw_offer:
+            raise ValueError("Only the opponent can accept this draw offer.")
+        if not self.agreement_available:
+            raise ValueError("Both players must make an initial move before agreeing a draw.")
         self._finish(None, "Draw by agreement")
+
+    def decline_draw(self, color: chess.Color | None = None) -> None:
+        self.tick()
+        if self.result:
+            raise ValueError("The game has already ended.")
+        if self.draw_offer is None:
+            raise ValueError("There is no draw offer to decline.")
+        if color is not None and type(color) is not bool:
+            raise ValueError("Choose a draw participant: White or Black.")
+        recipient = self.board.turn if color is None else color
+        if recipient == self.draw_offer:
+            raise ValueError("Only the opponent can decline this draw offer.")
+        self.draw_offer = None
 
     def claim_draw(self, intended_move: str | None = None) -> None:
         self.tick()
@@ -169,9 +216,7 @@ class GameSession:
         elif board.is_fifty_moves():
             self._finish(None, "Fifty-move rule claimed")
         else:
-            raise ValueError(
-                "No draw can be claimed here. You may specify an intended move: /claim Nf3."
-            )
+            raise ValueError("No draw claim here. F8 shows eligible repetition/50-move claims.")
 
     def line_moves(self, name: str = "main") -> list[str]:
         if name == "main":
@@ -185,7 +230,7 @@ class GameSession:
         end = len(moves) if ply is None else ply
         if not 0 <= end <= len(moves):
             raise ValueError(f"Choose a half-move from 0 to {len(moves)}.")
-        board = chess.Board(self.root_fen)
+        board = self.root_board()
         for move in moves[:end]:
             board.push_uci(move)
         return board
@@ -208,7 +253,7 @@ class GameSession:
         if name == "main":
             raise ValueError("Create a named variation before exploring a different move.")
         board = self.board_at(line=name)
-        if board.is_game_over():
+        if board.is_game_over() or is_dead_position(board):
             raise ValueError("This variation has ended. Rewind and create another branch.")
         move = parse_move(board, text)
         san = board.san(move)
@@ -217,8 +262,8 @@ class GameSession:
 
     def export_pgn(self) -> str:
         game = chess.pgn.Game()
-        if self.root_fen != chess.STARTING_FEN:
-            game.setup(chess.Board(self.root_fen))
+        if self.root_fen != chess.STARTING_FEN or self.variant == "chess960":
+            game.setup(self.root_board())
         game.headers.update(
             Event="Chess Line Interface / Local game",
             Site="Local terminal",
@@ -232,7 +277,7 @@ class GameSession:
         if self.result:
             game.headers["Termination"] = self.result.reason
         node: chess.pgn.GameNode = game
-        board = chess.Board(self.root_fen)
+        board = self.root_board()
         for record in self.moves:
             mover = board.turn
             move = chess.Move.from_uci(record.uci)
@@ -257,7 +302,9 @@ class GameSession:
         if self.result:
             clock = self.clock.snapshot()
         return {
-            "schema": 1,
+            "schema": 2,
+            "variant": self.variant,
+            "chess960_position": self.chess960_position,
             "id": self.id,
             "created_at": self.created_at,
             "control": self.control.spec,
@@ -287,7 +334,8 @@ class GameSession:
         wall_now: Callable[[], float] = time.time,
     ) -> GameSession:
         try:
-            if data["schema"] != 1:
+            schema = data["schema"]
+            if type(schema) is not int or schema not in {1, 2}:
                 raise ValueError("This save uses an unsupported format version.")
             control = replace(parse_control(data["control"]), name=str(data["control_name"])[:120])
             players = data["players"]
@@ -297,7 +345,15 @@ class GameSession:
                 or not all(isinstance(p, str) for p in players)
             ):
                 raise ValueError("The save must contain two player names.")
-            session = cls(control, *players, fen=data["root_fen"], now=now, wall_now=wall_now)
+            session = cls(
+                control,
+                *players,
+                fen=data["root_fen"],
+                variant=data["variant"] if schema == 2 else "standard",
+                chess960_position=data.get("chess960_position") if schema == 2 else None,
+                now=now,
+                wall_now=wall_now,
+            )
             if not re.fullmatch(r"[a-f0-9]{12}", data["id"]):
                 raise ValueError("Invalid game identifier.")
             session.id = data["id"]
@@ -306,6 +362,8 @@ class GameSession:
             if not isinstance(data["moves"], list) or len(data["moves"]) > 20000:
                 raise ValueError("The saved game has too many moves.")
             for entry in data["moves"]:
+                if session.board.is_game_over() or is_dead_position(session.board):
+                    raise ValueError("The move history continues after the game ended.")
                 move = parse_move(session.board, entry["uci"])
                 san = session.board.san(move)
                 values = entry["clocks"]
@@ -326,8 +384,10 @@ class GameSession:
                 if not isinstance(moves, list) or len(moves) > 20000:
                     raise ValueError("Invalid variation.")
                 session.branch(name, 0)
-                board = chess.Board(session.root_fen)
+                board = session.root_board()
                 for text in moves:
+                    if board.is_game_over() or is_dead_position(board):
+                        raise ValueError("A saved variation continues after its result.")
                     board.push(parse_move(board, text))
                 session.variations[name] = moves.copy()
             session.clock = GameClock.restore(control, data["clock"], now=now, wall_now=wall_now)
@@ -357,17 +417,25 @@ class GameSession:
         game = chess.pgn.read_game(io.StringIO(text))
         if game is None or game.errors:
             raise ValueError("Could not read a valid PGN game.")
+        starting_board = game.board()
+        if type(starting_board) is not chess.Board or game.headers.is_wild():
+            raise ValueError(
+                "This PGN's variant is not supported yet. Choose Standard or Chess960."
+            )
         session = cls(
             parse_control("untimed"),
             game.headers.get("White", "White"),
             game.headers.get("Black", "Black"),
-            fen=game.board().fen(),
+            fen=starting_board.fen(),
+            variant="chess960" if starting_board.chess960 else "standard",
         )
         for move in game.mainline_moves():
             if len(session.moves) >= 20000:
                 raise ValueError("The PGN has too many moves (limit: 20,000 half-moves).")
+            if session.board.is_game_over() or is_dead_position(session.board):
+                raise ValueError("The PGN continues after an automatic game result.")
             if not move or move not in session.board.legal_moves:
-                raise ValueError("The PGN contains a move that is not legal in standard chess.")
+                raise ValueError("The PGN contains a move that is not legal in this game format.")
             san = session.board.san(move)
             session.board.push(move)
             session.moves.append(MoveRecord(move.uci(), san, 0, 0))
@@ -395,6 +463,14 @@ class GameSession:
                 if not child.move:
                     raise ValueError("PGN variations cannot contain analysis null moves.")
                 pending.append((child, child_path))
+        for moves in session.variations.values():
+            if len(moves) > 20000:
+                raise ValueError("The PGN variation has too many moves.")
+            board = session.root_board()
+            for text in moves:
+                if board.is_game_over() or is_dead_position(board):
+                    raise ValueError("A PGN variation continues after an automatic result.")
+                board.push(parse_move(board, text))
         return session
 
     def clock_text(self, color: chess.Color) -> str:

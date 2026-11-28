@@ -12,3 +12,4 @@ htmlcov/
 Thumbs.db
 .cli-games/
 .cli-tools/
+**/target/

@@ -14,6 +14,9 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Label, Markdown, OptionList, Select, Static
 from textual.widgets.option_list import Option
 
+from .draw_rules import DrawAction
+from .formats import FORMATS, NewGameOptions, create_board, validate_position
+from .game import GameSession
 from .themes import THEMES, ColorTheme, get_color_theme
 from .time_controls import PRESETS, TimeControl, parse_control
 
@@ -26,14 +29,23 @@ focus the board with Tab and use arrow keys and Enter/Space.
 
 ## Play and clocks
 
+* Choose **Standard** or **Chess960** in New game. Chess960 accepts a starting
+  index from **0 to 959**; leave it blank for a random position.
+* In Chess960, castle with **O-O** / **O-O-O**, or select the king and its
+  highlighted rook. The king finishes on g/c and the rook on f/d.
+  Coordinate castling uses king-to-rook input, such as **e1h1**.
 * **F2** starts, pauses, or resumes. **F4** opens a new game.
 * **F5** flips the board. **F6** switches between PNG pieces and ASCII letters.
 * **F7** or **/theme** opens the color picker. Browse to preview, Enter to keep,
   or Escape to cancel. **/theme midnight** selects a theme directly.
   Themes recolor the board and interface and are remembered for the next launch.
-* **/draw** offers a draw; make your move, then your opponent can **/accept**.
+* **F8** or **/draws** opens draw options. Eligible repetition/50-move claims are
+  highlighted, including claims based on an intended move.
+* **/draw** offers a draw; the opponent can **/accept** or **/decline** immediately.
+  Agreement is available after both players have made an initial move.
 * **/claim** claims a current threefold or fifty-move draw. **/claim Nf3** declares
-  the intended move when that move would make the claim possible.
+  an intended move. Fivefold repetition and 75 moves are automatic, as are
+  stalemate, insufficient material, and proven locked dead positions.
 * **/resign** asks you to confirm resignation. **Ctrl+Q** saves and exits.
 * Clocks keep running during move entry, invalid moves, and dialogs. Review
   deliberately pauses casual local games. Correspondence clocks cannot pause.
@@ -75,12 +87,15 @@ Bare base times mean minutes; bare increments/delays mean seconds. Explicit
 """
 
 
-class NewGameScreen(ModalScreen[tuple[TimeControl, str, str] | None]):
+class NewGameScreen(ModalScreen[NewGameOptions | None]):
     BINDINGS = [("escape", "cancel", "Cancel")]
 
-    def __init__(self, control: TimeControl, white: str, black: str) -> None:
+    def __init__(
+        self, control: TimeControl, white: str, black: str, *, variant: str = "standard"
+    ) -> None:
         super().__init__()
         self.control, self.white, self.black = control, white, black
+        self.variant = variant
 
     def compose(self) -> ComposeResult:
         chosen = next(
@@ -96,6 +111,23 @@ class NewGameScreen(ModalScreen[tuple[TimeControl, str, str] | None]):
                 with Vertical():
                     yield Label("Black")
                     yield Input(self.black, id="black-name", max_length=32)
+            yield Label("Game format")
+            yield Select(
+                [(format.label, format.id) for format in FORMATS],
+                value=self.variant,
+                allow_blank=False,
+                id="variant",
+            )
+            with Vertical(id="chess960-settings"):
+                yield Label("Chess960 start — 0 to 959; blank for random")
+                yield Input(
+                    "",
+                    id="chess960-position",
+                    placeholder="Random position",
+                    type="integer",
+                    valid_empty=True,
+                )
+                yield Static("", id="position-preview", markup=False)
             yield Label("Choose a time format")
             options = [(f"{p.category} / {p.label}", p.id) for p in PRESETS]
             yield Select(
@@ -117,7 +149,26 @@ class NewGameScreen(ModalScreen[tuple[TimeControl, str, str] | None]):
                 yield Button("Cancel", id="cancel-game")
 
     def on_mount(self) -> None:
-        self.query_one("#preset", Select).focus()
+        self.query_one("#chess960-settings").display = self.variant == "chess960"
+        self._validate_form()
+        self.query_one("#variant", Select).focus()
+
+    @on(Select.Changed, "#variant")
+    def choose_variant(self, event: Select.Changed) -> None:
+        if event.value not in {format.id for format in FORMATS}:
+            return
+        self.variant = str(event.value)
+        self.query_one("#chess960-settings").display = self.variant == "chess960"
+        self._validate_form()
+
+    def _chosen_position(self) -> int | None:
+        text = self.query_one("#chess960-position", Input).value.strip()
+        if not text:
+            return None
+        try:
+            return validate_position(int(text))
+        except ValueError as exc:
+            raise ValueError("Choose a Chess960 index from 0 to 959, or leave it blank.") from exc
 
     @on(Select.Changed, "#preset")
     def choose_preset(self, event: Select.Changed) -> None:
@@ -127,16 +178,43 @@ class NewGameScreen(ModalScreen[tuple[TimeControl, str, str] | None]):
 
     @on(Input.Changed, "#time-spec")
     def preview_control(self, event: Input.Changed) -> None:
+        self._validate_form()
+
+    @on(Input.Changed, "#chess960-position")
+    def preview_position(self, event: Input.Changed) -> None:
+        self._validate_form()
+
+    def _validate_form(self) -> None:
         preview = self.query_one("#control-preview", Static)
+        valid = True
         try:
-            control = parse_control(event.value)
+            control = parse_control(self.query_one("#time-spec", Input).value)
             preview.update(Text(control.description))
             preview.remove_class("invalid-control")
-            self.query_one("#start-game", Button).disabled = False
         except ValueError as exc:
             preview.update(Text(str(exc)))
             preview.add_class("invalid-control")
-            self.query_one("#start-game", Button).disabled = True
+            valid = False
+        position_preview = self.query_one("#position-preview", Static)
+        if self.variant == "chess960":
+            try:
+                position = self._chosen_position()
+                if position is None:
+                    position_preview.update(
+                        "A fresh random back rank. Castling: king c/g, rook d/f."
+                    )
+                else:
+                    board, _ = create_board("chess960", chess960_position=position)
+                    rank = board.board_fen().split("/")[-1]
+                    position_preview.update(
+                        f"#{position}: {rank}  /  Castling: king c/g, rook d/f."
+                    )
+                position_preview.remove_class("invalid-position")
+            except ValueError as exc:
+                position_preview.update(str(exc))
+                position_preview.add_class("invalid-position")
+                valid = False
+        self.query_one("#start-game", Button).disabled = not valid
 
     @on(Button.Pressed, "#start-game")
     def start_game(self) -> None:
@@ -146,14 +224,17 @@ class NewGameScreen(ModalScreen[tuple[TimeControl, str, str] | None]):
                 if parse_control(preset.id).spec == control.spec:
                     control = parse_control(preset.id)
                     break
+            position = self._chosen_position() if self.variant == "chess960" else None
         except ValueError as exc:
             self.query_one("#control-preview", Static).update(Text(str(exc)))
             return
         self.dismiss(
-            (
+            NewGameOptions(
                 control,
                 self.query_one("#white-name", Input).value,
                 self.query_one("#black-name", Input).value,
+                self.variant,
+                position,
             )
         )
 
@@ -231,6 +312,112 @@ class ThemeScreen(ModalScreen[str | None]):
     def action_cancel(self) -> None:
         self._choice_finished = True
         self._preview_callback(self.original)
+        self.dismiss(None)
+
+
+class DrawScreen(ModalScreen[DrawAction | None]):
+    BINDINGS = [("escape,f8", "close", "Close")]
+
+    def __init__(self, game: GameSession) -> None:
+        super().__init__()
+        self.game = game
+        self.claims = game.draw_claims()
+        self.current = [claim for claim in self.claims if claim.move is None]
+        self.intended = [claim for claim in self.claims if claim.move is not None]
+
+    def compose(self) -> ComposeResult:
+        with VerticalScroll(classes="dialog", id="draw-dialog"):
+            yield Static("DRAW OPTIONS", classes="dialog-eyebrow")
+            yield Static("Claims and agreement", classes="dialog-title")
+            if self.current:
+                yield Static(
+                    "Available: " + ", ".join(claim.reason for claim in self.current),
+                    classes="draw-status",
+                    markup=False,
+                )
+                yield Button("Claim draw now", variant="primary", id="claim-current")
+            elif not self.intended:
+                yield Static(
+                    "No repetition/50-move claim in this position yet.",
+                    classes="draw-status",
+                    markup=False,
+                )
+            if self.intended:
+                yield Label("Claim with an intended move (the move is not played)")
+                yield Select(
+                    [(f"{claim.move} / {claim.reason}", claim.move) for claim in self.intended],
+                    value=self.intended[0].move,
+                    allow_blank=False,
+                    id="draw-move",
+                )
+                yield Button("Claim with this move", variant="primary", id="claim-intended")
+            yield Label("Draw by agreement")
+            if self.game.draw_offer is not None:
+                offered = "White" if self.game.draw_offer else "Black"
+                recipient = "Black" if self.game.draw_offer else "White"
+                yield Static(
+                    f"{offered} offered. {recipient} may accept or decline.",
+                    classes="draw-status",
+                    markup=False,
+                )
+                with Horizontal(classes="dialog-buttons"):
+                    yield Button(f"{recipient} accepts", variant="primary", id="accept-draw")
+                    yield Button(f"{recipient} declines", id="decline-draw")
+            else:
+                if not self.game.agreement_available:
+                    yield Static(
+                        "Both players must make an initial move before agreeing a draw.",
+                        classes="draw-status",
+                        markup=False,
+                    )
+                with Horizontal(classes="dialog-buttons"):
+                    yield Button(
+                        "White offers", id="offer-white", disabled=not self.game.agreement_available
+                    )
+                    yield Button(
+                        "Black offers", id="offer-black", disabled=not self.game.agreement_available
+                    )
+            yield Static(
+                "Automatic: stalemate, dead positions, fivefold repetition, and 75 moves.\n"
+                "Your clock continues while these options are open.",
+                classes="form-hint",
+            )
+            with Horizontal(classes="dialog-buttons"):
+                yield Button("Back to the board", id="close-draw")
+
+    def on_mount(self) -> None:
+        if self.current:
+            self.query_one("#claim-current", Button).focus()
+        elif self.intended:
+            self.query_one("#draw-move", Select).focus()
+        elif self.game.draw_offer is not None:
+            self.query_one("#accept-draw", Button).focus()
+        elif self.game.agreement_available:
+            self.query_one("#offer-white", Button).focus()
+        else:
+            self.query_one("#close-draw", Button).focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        identifier = event.button.id
+        if identifier == "close-draw":
+            self.action_close()
+        elif identifier == "claim-current":
+            self.dismiss(DrawAction("claim"))
+        elif identifier == "claim-intended":
+            move = self.query_one("#draw-move", Select).value
+            if isinstance(move, str):
+                self.dismiss(DrawAction("claim", move=move))
+        elif identifier in {"offer-white", "offer-black"}:
+            self.dismiss(DrawAction("offer", color=identifier == "offer-white"))
+        elif identifier in {"accept-draw", "decline-draw"}:
+            self.dismiss(
+                DrawAction(
+                    "accept" if identifier == "accept-draw" else "decline",
+                    color=not self.game.draw_offer,
+                )
+            )
+
+    def action_close(self) -> None:
         self.dismiss(None)
 
 

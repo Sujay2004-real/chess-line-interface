@@ -19,6 +19,23 @@ from .themes import DEFAULT_THEME, ColorTheme
 from .time_controls import ClockMode
 
 
+def last_move_squares(board: chess.Board) -> set[chess.Square]:
+    if not board.move_stack:
+        return set()
+    move = board.peek()
+    squares = {move.from_square, move.to_square}
+    if board.chess960:
+        before = board.copy()
+        before.pop()
+        if before.is_castling(move):
+            rank = chess.square_rank(move.from_square)
+            kingside = before.is_kingside_castling(move)
+            squares.update(
+                {chess.square(6 if kingside else 2, rank), chess.square(5 if kingside else 3, rank)}
+            )
+    return squares
+
+
 class ChessBoard(Widget, can_focus=True):
     BINDINGS = [
         ("up", "cursor(0, -1)", "Up"),
@@ -113,7 +130,7 @@ class ChessBoard(Widget, can_focus=True):
     def _tiles(self) -> list[list[tuple[str, str, bool]]]:
         board = self.position
         palette = self.palette
-        last = board.peek() if board.move_stack else None
+        last = last_move_squares(board)
         targets = {
             move.to_square for move in board.legal_moves if move.from_square == self.selected
         }
@@ -125,7 +142,7 @@ class ChessBoard(Widget, can_focus=True):
                 square = self._square(column, row)
                 light = (chess.square_file(square) + chess.square_rank(square)) % 2 == 1
                 background = palette.light_square if light else palette.dark_square
-                if last and square in {last.from_square, last.to_square}:
+                if square in last:
                     background = palette.last_light if light else palette.last_dark
                 if square == self.selected:
                     background = palette.selected_square
@@ -159,6 +176,7 @@ class ChessBoard(Widget, can_focus=True):
             return
         state = (
             self.position.fen(),
+            self.position.chess960,
             self.position.peek().uci() if self.position.move_stack else None,
             self.flipped,
             self.selected,
@@ -316,11 +334,16 @@ def score_sheet(
     *,
     palette: ColorTheme = DEFAULT_THEME,
 ) -> Text:
-    board = chess.Board(session.root_fen)
+    board = session.root_board()
     moves = session.line_moves(line)
     text = Text()
     if not moves:
-        return Text("Your story starts\nat move one.\n\nTry e4, d4, or Nf3.", style=palette.muted)
+        suggestion = (
+            "Select a piece\nto see legal moves."
+            if session.variant == "chess960"
+            else "Try e4, d4, or Nf3."
+        )
+        return Text(f"Your story starts\nat move one.\n\n{suggestion}", style=palette.muted)
     for index, uci in enumerate(moves):
         if board.turn == chess.WHITE:
             if index:
