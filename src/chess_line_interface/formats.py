@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import chess
 
+from .engine import ComputerOpponent
 from .native import chess960_rank
 from .time_controls import TimeControl
 
@@ -31,6 +32,7 @@ class NewGameOptions:
     black: str
     variant: str = "standard"
     chess960_position: int | None = None
+    computer: ComputerOpponent | None = None
 
 
 def validate_position(position: int | None) -> int | None:

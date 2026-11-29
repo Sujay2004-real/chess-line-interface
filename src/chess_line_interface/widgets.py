@@ -9,9 +9,11 @@ from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Vertical
+from textual.geometry import Size
 from textual.message import Message
 from textual.widget import Widget
-from textual.widgets import Digits, Static
+from textual.widgets import Digits, OptionList, Static
+from textual.widgets.option_list import Option
 
 from .artwork import image_widget, piece_text_color, square_blocks, square_png
 from .game import GameSession
@@ -34,6 +36,11 @@ def last_move_squares(board: chess.Board) -> set[chess.Square]:
                 {chess.square(6 if kingside else 2, rank), chess.square(5 if kingside else 3, rank)}
             )
     return squares
+
+
+class BoardFrame(Vertical):
+    def on_resize(self, event: events.Resize) -> None:
+        self.query_one(ChessBoard).resize_board(event.size)
 
 
 class ChessBoard(Widget, can_focus=True):
@@ -86,22 +93,14 @@ class ChessBoard(Widget, can_focus=True):
         if self._image_widget is not None:
             yield self._image_widget
 
-    def on_mount(self) -> None:
-        self.resize_board()
-
-    def resize_board(self) -> None:
-        size = self.app.size
+    def resize_board(self, size: Size) -> None:
         if self.native_images:
             from textual_image._terminal import get_cell_size
 
             pixels = get_cell_size()  # Cached before the app starts reading input.
             self._cell_aspect = pixels.height / pixels.width
-        narrow = size.width < 100
-        sidebar = 20 if size.width < 72 else (28 if narrow else 35)
-        gutters = (2 if narrow else 6) + (1 if narrow else 2) + 6
-        columns = max(2, (size.width - sidebar - gutters) // 8)
-        overhead = 8 if size.height < 29 else 14
-        rows = max(1, min(8, (size.height - overhead) // 8))
+        columns = max(2, (size.width - 6) // 8)
+        rows = max(1, min(8, (size.height - 2) // 8))
         while rows > 1 and round(rows * self._cell_aspect) > columns:
             rows -= 1
         self.cell_height = rows
@@ -288,9 +287,17 @@ class ClockCard(Vertical):
     def update_clock(self, session: GameSession, *, studying: bool = False) -> None:
         clock = session.clock
         active = clock.active == self.color and clock.running and not session.result
-        color_name = "WHITE" if self.color else "BLACK"
-        name = session.players[self.color]
-        label = color_name if name.lower() == color_name.lower() else f"{color_name} / {name}"
+        color_name = "White" if self.color else "Black"
+        computer = session.computer
+        if computer is not None:
+            label = (
+                f"Stockfish · {computer.difficulty.title()}"
+                if self.color == computer.side
+                else f"You · {color_name}"
+            )
+        else:
+            name = session.players[self.color]
+            label = color_name if name.lower() == color_name.lower() else f"{color_name} · {name}"
         if active:
             label += "  >"
         self.query_one(".clock-label", Static).update(Text(label))
@@ -323,44 +330,42 @@ class ClockCard(Vertical):
             if stage.moves:
                 note += f" / {stage.moves - clock.moves_in_stage[self.color]} moves to next"
         else:
-            note = "Your move" if self.color == clock.active else "Waiting"
+            note = "To move"
         self.query_one(".clock-note", Static).update(Text(note))
 
 
-def score_sheet(
-    session: GameSession,
-    line: str = "main",
-    selected_ply: int | None = None,
-    *,
-    palette: ColorTheme = DEFAULT_THEME,
-) -> Text:
+def history_options(session: GameSession, moves: tuple[str, ...]) -> list[Option]:
     board = session.root_board()
-    moves = session.line_moves(line)
-    text = Text()
-    if not moves:
-        suggestion = (
-            "Select a piece\nto see legal moves."
-            if session.variant == "chess960"
-            else "Try e4, d4, or Nf3."
-        )
-        return Text(f"Your story starts\nat move one.\n\n{suggestion}", style=palette.muted)
-    for index, uci in enumerate(moves):
-        if board.turn == chess.WHITE:
-            if index:
-                text.append("\n")
-            text.append(f"{board.fullmove_number:>3}  ", style=palette.muted)
-        elif index == 0:
-            text.append(f"{board.fullmove_number:>3}  {'...':<10}", style=palette.muted)
+    options = []
+    for uci in moves:
+        number = f"{board.fullmove_number}{'.' if board.turn else '...'}"
         move = chess.Move.from_uci(uci)
-        san = board.san(move)
-        style = (
-            f"bold {palette.on_accent} on {palette.accent}"
-            if selected_ply == index + 1
-            else palette.foreground
-        )
-        text.append(f"{san:<10}", style=style)
+        options.append(Option(Text(f"{number} {board.san(move)}")))
         board.push(move)
-    return text
+    return options or [Option("No moves yet", disabled=True)]
+
+
+class MoveHistory(OptionList):
+    def __init__(self, **kwargs: object) -> None:
+        super().__init__(compact=True, **kwargs)
+        self._line: tuple[GameSession, str, tuple[str, ...]] | None = None
+        self._ply: int | None = None
+
+    def update_line(self, session: GameSession, line: str, ply: int | None) -> None:
+        moves = tuple(session.line_moves(line))
+        key = (session, line, moves)
+        changed = key != self._line
+        if changed:
+            self.set_options(history_options(session, moves))
+            self._line = key
+        if changed or ply != self._ply:
+            target = len(moves) if ply is None else ply
+            self.highlighted = target - 1 if target else None
+            if target == 0:
+                self.scroll_home(animate=False)
+            else:
+                self.call_after_refresh(self.scroll_to_highlight)
+            self._ply = ply
 
 
 def material_summary(

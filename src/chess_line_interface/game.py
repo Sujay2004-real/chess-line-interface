@@ -17,9 +17,10 @@ import chess.pgn
 
 from .clock import COLORS, GameClock
 from .draw_rules import DrawClaim, available_claims, is_dead_position
+from .engine import ComputerOpponent
 from .formats import create_board
 from .move_validation import parse_move
-from .time_controls import TimeControl, format_clock, parse_control
+from .time_controls import ClockMode, TimeControl, format_clock, parse_control
 
 
 @dataclass(frozen=True)
@@ -47,9 +48,16 @@ class GameSession:
         fen: str | None = None,
         variant: str = "standard",
         chess960_position: int | None = None,
+        computer: ComputerOpponent | None = None,
         now: Callable[[], float] = time.monotonic,
         wall_now: Callable[[], float] = time.time,
     ) -> None:
+        if computer is not None:
+            if variant != "standard":
+                raise ValueError("Computer play is only available in Standard chess.")
+            if control.mode == ClockMode.CORRESPONDENCE:
+                raise ValueError("Computer play does not support correspondence clocks.")
+        self.computer = computer
         self.board, self.chess960_position = create_board(
             variant, fen=fen, chess960_position=chess960_position
         )
@@ -62,6 +70,8 @@ class GameSession:
             chess.WHITE: white.strip()[:32] or "White",
             chess.BLACK: black.strip()[:32] or "Black",
         }
+        if computer is not None:
+            self.players[computer.side] = "Stockfish"
         self.clock = GameClock(control, now=now, wall_now=wall_now, active=self.board.turn)
         self.moves: list[MoveRecord] = []
         self.variations: dict[str, list[str]] = {}
@@ -72,6 +82,10 @@ class GameSession:
         self.id = uuid.uuid4().hex[:12]
         self.created_at = datetime.now(UTC).isoformat()
         self._finish_if_over()
+
+    @property
+    def computer_turn(self) -> bool:
+        return self.computer is not None and self.board.turn == self.computer.side
 
     @property
     def side_to_move(self) -> str:
@@ -146,7 +160,7 @@ class GameSession:
             self._finish(None, "Dead position")
 
     def draw_claims(self) -> tuple[DrawClaim, ...]:
-        if self.result:
+        if self.result or self.computer_turn:
             return ()
         key = (self.board.fen(), self.board.chess960, len(self.board.move_stack))
         if key != self._draw_claim_key:
@@ -156,15 +170,23 @@ class GameSession:
 
     @property
     def agreement_available(self) -> bool:
-        return self.result is None and self.clock.started and len(self.moves) >= 2
+        return (
+            self.computer is None
+            and self.result is None
+            and self.clock.started
+            and len(self.moves) >= 2
+        )
 
     def resign(self) -> None:
         self.tick()
         if self.result:
             raise ValueError("The game has already ended.")
-        self._finish(not self.board.turn, f"{self.side_to_move} resigned")
+        resigning = not self.computer.side if self.computer is not None else self.board.turn
+        self._finish(not resigning, f"{'White' if resigning else 'Black'} resigned")
 
     def offer_draw(self, color: chess.Color | None = None) -> None:
+        if self.computer is not None:
+            raise ValueError("Draw by agreement is not available against Stockfish.")
         self.tick()
         if self.result:
             raise ValueError("The game has already ended.")
@@ -205,6 +227,8 @@ class GameSession:
         self.draw_offer = None
 
     def claim_draw(self, intended_move: str | None = None) -> None:
+        if self.computer_turn:
+            raise ValueError("You can claim a draw on your turn, not Stockfish's.")
         self.tick()
         if self.result:
             raise ValueError("The game has already ended.")
@@ -305,6 +329,7 @@ class GameSession:
             "schema": 2,
             "variant": self.variant,
             "chess960_position": self.chess960_position,
+            **({"computer": self.computer.to_dict()} if self.computer is not None else {}),
             "id": self.id,
             "created_at": self.created_at,
             "control": self.control.spec,
@@ -351,6 +376,7 @@ class GameSession:
                 fen=data["root_fen"],
                 variant=data["variant"] if schema == 2 else "standard",
                 chess960_position=data.get("chess960_position") if schema == 2 else None,
+                computer=ComputerOpponent.from_dict(data.get("computer")) if schema == 2 else None,
                 now=now,
                 wall_now=wall_now,
             )
@@ -404,7 +430,7 @@ class GameSession:
             else:
                 session._finish_if_over()
             offer = data.get("draw_offer")
-            if offer not in {None, "white", "black"}:
+            if offer not in (None, "white", "black") or (offer is not None and session.computer):
                 raise ValueError("Invalid draw offer.")
             session.draw_offer = None if offer is None or session.result else offer == "white"
             session.tick()

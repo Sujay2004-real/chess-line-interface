@@ -11,14 +11,25 @@ from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Button, Input, Label, Markdown, OptionList, Select, Static
+from textual.widgets import (
+    Button,
+    Input,
+    Label,
+    Markdown,
+    OptionList,
+    RadioButton,
+    RadioSet,
+    Select,
+    Static,
+)
 from textual.widgets.option_list import Option
 
 from .draw_rules import DrawAction
+from .engine import DIFFICULTIES, MISSING_ENGINE, ComputerOpponent
 from .formats import FORMATS, NewGameOptions, create_board, validate_position
 from .game import GameSession
 from .themes import THEMES, ColorTheme, get_color_theme
-from .time_controls import PRESETS, TimeControl, parse_control
+from .time_controls import PRESETS, ClockMode, TimeControl, parse_control
 
 HELP = """
 # Make your move
@@ -31,6 +42,8 @@ focus the board with Tab and use arrow keys and Enter/Space.
 
 * Choose **Standard** or **Chess960** in New game. Chess960 accepts a starting
   index from **0 to 959**; leave it blank for a random position.
+* In New game, choose **Play vs Computer** for Standard chess. Install Stockfish
+  on PATH or launch with **--stockfish PATH**. Only your side accepts player moves.
 * In Chess960, castle with **O-O** / **O-O-O**, or select the king and its
   highlighted rook. The king finishes on g/c and the rook on f/d.
   Coordinate castling uses king-to-rook input, such as **e1h1**.
@@ -60,13 +73,17 @@ focus the board with Tab and use arrow keys and Enter/Space.
 
 ## A little room to think
 
+* Click a move in **Move history**, or use Tab to focus the list, Up/Down to
+  choose a move, and Enter to jump to it. On compact terminals, **Show moves**
+  opens the list without pausing play.
 * **F3** or **/review** opens replay. **Ctrl+Left/Right** steps one half-move.
 * **/goto 8** visits the position after eight half-moves (four full moves).
 * **/branch sacrifice** keeps that position as a named, untimed variation.
   Play moves normally to explore it. Your actual game stays saved as **main**.
 * **/lines** lists variations. **/switch sacrifice** opens one. **/undo** removes
-  the last move of a variation. **/live** returns to the actual game.
-* Resume the actual game with **F2** when you are ready.
+  the last move of a variation.
+* Choose **Back to live game**, press **F3**, or type **/live** to leave replay.
+  Resume with **F2** when you are ready.
 
 ## Custom time controls
 
@@ -91,11 +108,20 @@ class NewGameScreen(ModalScreen[NewGameOptions | None]):
     BINDINGS = [("escape", "cancel", "Cancel")]
 
     def __init__(
-        self, control: TimeControl, white: str, black: str, *, variant: str = "standard"
+        self,
+        control: TimeControl,
+        white: str,
+        black: str,
+        *,
+        variant: str = "standard",
+        stockfish_available: bool = False,
+        computer: ComputerOpponent | None = None,
     ) -> None:
         super().__init__()
         self.control, self.white, self.black = control, white, black
         self.variant = variant
+        self.stockfish_available = stockfish_available
+        self.computer = computer if stockfish_available else None
 
     def compose(self) -> ComposeResult:
         chosen = next(
@@ -103,7 +129,34 @@ class NewGameScreen(ModalScreen[NewGameOptions | None]):
         )
         with VerticalScroll(classes="dialog", id="new-dialog"):
             yield Static("A NEW GAME", classes="dialog-eyebrow")
-            yield Static("Two players. One board.", classes="dialog-title")
+            yield Static("Choose your game", classes="dialog-title")
+            yield Label("Opponent")
+            yield RadioSet(
+                RadioButton("Local two-player", value=self.computer is None),
+                RadioButton(
+                    "Play vs Computer", value=self.computer is not None, id="computer-opponent"
+                ),
+                compact=True,
+                id="opponent",
+            )
+            with Horizontal(classes="form-row", id="computer-settings"):
+                with Vertical():
+                    yield Label("Play as")
+                    yield Select(
+                        [("White", "white"), ("Black", "black")],
+                        value="black" if self.computer and self.computer.side else "white",
+                        allow_blank=False,
+                        id="player-color",
+                    )
+                with Vertical():
+                    yield Label("Stockfish difficulty")
+                    yield Select(
+                        [(level.capitalize(), level) for level in DIFFICULTIES],
+                        value=self.computer.difficulty if self.computer else "normal",
+                        allow_blank=False,
+                        id="difficulty",
+                    )
+            yield Static("", id="computer-note", markup=False)
             with Horizontal(classes="form-row"):
                 with Vertical():
                     yield Label("White")
@@ -151,7 +204,20 @@ class NewGameScreen(ModalScreen[NewGameOptions | None]):
     def on_mount(self) -> None:
         self.query_one("#chess960-settings").display = self.variant == "chess960"
         self._validate_form()
-        self.query_one("#variant", Select).focus()
+        self.query_one("#opponent", RadioSet).focus()
+
+    @on(RadioSet.Changed, "#opponent")
+    def choose_opponent(self) -> None:
+        self._validate_form()
+
+    def _chosen_computer(self) -> ComputerOpponent | None:
+        if not self.query_one("#computer-opponent", RadioButton).value:
+            return None
+        color = self.query_one("#player-color", Select).value
+        difficulty = self.query_one("#difficulty", Select).value
+        if color in ("white", "black") and isinstance(difficulty, str):
+            return ComputerOpponent(color == "black", difficulty)
+        return None
 
     @on(Select.Changed, "#variant")
     def choose_variant(self, event: Select.Changed) -> None:
@@ -187,6 +253,7 @@ class NewGameScreen(ModalScreen[NewGameOptions | None]):
     def _validate_form(self) -> None:
         preview = self.query_one("#control-preview", Static)
         valid = True
+        control = None
         try:
             control = parse_control(self.query_one("#time-spec", Input).value)
             preview.update(Text(control.description))
@@ -214,10 +281,26 @@ class NewGameScreen(ModalScreen[NewGameOptions | None]):
                 position_preview.update(str(exc))
                 position_preview.add_class("invalid-position")
                 valid = False
-        self.query_one("#start-game", Button).disabled = not valid
+        wants_computer = self.query_one("#computer-opponent", RadioButton).value
+        self.query_one("#computer-settings").display = wants_computer and self.stockfish_available
+        note = ""
+        if wants_computer:
+            if not self.stockfish_available:
+                note = f"{MISSING_ENGINE} Download: stockfishchess.org."
+            elif self.variant != "standard":
+                note = "Computer play is only available in Standard chess."
+            elif control is not None and control.mode == ClockMode.CORRESPONDENCE:
+                note = "Computer play does not support correspondence clocks."
+        computer_note = self.query_one("#computer-note", Static)
+        computer_note.update(note)
+        computer_note.display = bool(note)
+        self.query_one("#start-game", Button).disabled = not valid or bool(note)
 
     @on(Button.Pressed, "#start-game")
     def start_game(self) -> None:
+        self._validate_form()
+        if self.query_one("#start-game", Button).disabled:
+            return
         try:
             control = parse_control(self.query_one("#time-spec", Input).value)
             for preset in PRESETS:
@@ -235,6 +318,7 @@ class NewGameScreen(ModalScreen[NewGameOptions | None]):
                 self.query_one("#black-name", Input).value,
                 self.variant,
                 position,
+                self._chosen_computer(),
             )
         )
 
@@ -352,7 +436,9 @@ class DrawScreen(ModalScreen[DrawAction | None]):
                 )
                 yield Button("Claim with this move", variant="primary", id="claim-intended")
             yield Label("Draw by agreement")
-            if self.game.draw_offer is not None:
+            if self.game.computer is not None:
+                yield Static("Not available against Stockfish.", classes="draw-status")
+            elif self.game.draw_offer is not None:
                 offered = "White" if self.game.draw_offer else "Black"
                 recipient = "Black" if self.game.draw_offer else "White"
                 yield Static(

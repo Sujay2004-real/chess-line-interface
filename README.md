@@ -75,8 +75,30 @@ terminal. [View the still image](docs/media/demo-still.png).*
 | Save the game | Autosave, named JSON saves, and PGN import/export |
 | Explore another line | Replay moves and create untimed variations while preserving the original game |
 
-This release is for **two people on the same computer**. Computer opponents and
-online multiplayer are not included.
+Play locally against another person, or use the optional Stockfish opponent.
+Online multiplayer is not included.
+
+## Play against Stockfish
+
+Choose **Play vs Computer** in New Game. If Stockfish isn't installed, the
+dialog shows how to enable it. Download [Stockfish](https://stockfishchess.org/download/),
+extract it, and put `stockfish` on your PATH. You can also start directly from
+the command line:
+
+```sh
+python play.py --computer black --difficulty easy --time untimed
+```
+
+`--computer black` means **you play White**. Press **F2** to start. On Windows,
+if Stockfish is not on PATH, give the executable explicitly:
+
+```powershell
+.\play.cmd --stockfish "C:\Games\Stockfish\stockfish.exe" --computer black --difficulty easy
+```
+
+Computer play is offline and currently limited to **Standard chess**. Stockfish
+is not downloaded automatically and is not required for local two-player games.
+[Computer play details →](docs/PLAYING.md#play-against-the-computer)
 
 ## Choose your pace
 

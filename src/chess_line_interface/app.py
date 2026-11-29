@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 import chess
+import chess.engine
 from rich.text import Text
 from textual import events, on
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Container, Horizontal, Vertical
 from textual.screen import Screen
-from textual.widgets import Button, Footer, Input, Static
+from textual.widgets import Button, Footer, Input, OptionList, Static
+from textual.worker import Worker
 
 from .artwork import Renderer, resolve_renderer
 from .draw_rules import DrawAction, is_dead_position
+from .engine import MISSING_ENGINE, Stockfish
 from .formats import NewGameOptions
 from .game import GameSession
 from .move_validation import parse_move
@@ -30,8 +34,8 @@ from .screens import (
 )
 from .storage import GameStore, load_game
 from .themes import THEMES, get_color_theme
-from .time_controls import parse_control
-from .widgets import ChessBoard, ClockCard, material_summary, score_sheet
+from .time_controls import ClockMode, parse_control
+from .widgets import BoardFrame, ChessBoard, ClockCard, MoveHistory, material_summary
 
 
 class ChessApp(App[None]):
@@ -68,6 +72,7 @@ class ChessApp(App[None]):
         color_theme: str | None = None,
         renderer: Renderer = "auto",
         auto_save: bool = True,
+        stockfish: Path | None = None,
         on_ready: Callable[[], object] | None = None,
     ) -> None:
         super().__init__()
@@ -81,7 +86,10 @@ class ChessApp(App[None]):
         self.ascii_pieces = ascii_pieces
         self.renderer = resolve_renderer(renderer)
         self.auto_save = auto_save
-        self.flipped = False
+        self.stockfish = stockfish
+        self._engine: Stockfish | None = None
+        self._engine_worker: Worker[None] | None = None
+        self.flipped = self.game.computer is not None and self.game.computer.side == chess.WHITE
         self.line = "main"
         self.review_ply: int | None = None
         self._game_screen: Screen | None = None
@@ -104,6 +112,10 @@ class ChessApp(App[None]):
         with Horizontal(id="masthead"):
             yield Static(self._brand_text(), id="brand")
             yield Static("LOCAL TWO-PLAYER  /  v0.1.0", id="edition")
+            yield Button("Show moves", id="history-button", classes="masthead-button", compact=True)
+            yield Button(
+                "Back to live game", id="live-button", classes="masthead-button", compact=True
+            )
         with Horizontal(id="toolbar"):
             yield Button("New game", id="new-button")
             yield Button("Start", variant="primary", id="clock-button")
@@ -114,20 +126,19 @@ class ChessApp(App[None]):
             yield Button("Theme", id="theme-button")
             yield Button("Draw", id="draw-button")
             yield Button("Help", id="help-button")
-        with Horizontal(id="workspace"):
+        with Container(id="workspace"):
             with Vertical(id="play-panel"):
-                yield Static("READY WHEN YOU ARE", id="board-caption")
-                with Vertical(id="board-frame"):
+                yield Static("Ready · F2 to start", id="board-caption")
+                with BoardFrame(id="board-frame"):
                     yield ChessBoard(id="board", renderer=self.renderer, palette=self.palette)
                 yield Static("", id="board-detail")
                 yield Static("", id="material")
-            with Vertical(id="side-panel"):
+            with Vertical(id="clock-panel"):
                 yield ClockCard(chess.BLACK, id="black-clock")
                 yield ClockCard(chess.WHITE, id="white-clock")
-                with Vertical(id="score-panel"):
-                    yield Static("SCORE SHEET", id="score-title")
-                    with VerticalScroll(id="score-scroll"):
-                        yield Static("", id="score-sheet")
+            with Vertical(id="score-panel"):
+                yield Static("Move history", id="score-title")
+                yield MoveHistory(id="score-sheet")
         yield Static("Select a time format, then make your move.", id="activity", markup=False)
         yield Input(placeholder="Your move: e4, Nf3, O-O...   /help for commands", id="move-input")
         yield Footer()
@@ -143,10 +154,13 @@ class ChessApp(App[None]):
             self.call_after_refresh(self.action_new_game)
         elif self.game.result:
             self.say(f"{self.game.result.score} / {self.game.result.reason}. F3 to review.")
+        elif self.game.computer is not None and self.stockfish is None:
+            self.say(MISSING_ENGINE + " You can still review this game.", error=True)
         elif self.game.clock.running:
-            self.say(
-                f"{self.game.side_to_move} to move. Type a move, or select a piece on the board."
-            )
+            if self.game.computer:
+                self.say("Stockfish plays automatically on its turn.")
+            else:
+                self.say(f"{self.game.side_to_move} to move. Type a move or select a piece.")
         elif self.game.clock.started and not self.game.clock.running and not self.game.result:
             self.say("Game restored. Press F2 to resume; review it with F3.")
         else:
@@ -187,10 +201,11 @@ class ChessApp(App[None]):
     def _apply_size(self) -> None:
         assert self._game_screen is not None
         self._game_screen.set_class(self.size.width < 100, "narrow-screen")
-        self._game_screen.set_class(self.size.height < 38, "compact-screen")
-        self._game_screen.set_class(self.size.height < 29, "short-screen")
+        self._game_screen.set_class(
+            self.size.width < 100 or self.size.height < 38, "compact-screen"
+        )
+        self._game_screen.set_class(self.size.height < 30, "short-screen")
         self._game_screen.set_class(self.size.width < 72, "tiny-screen")
-        self.main_query("#board", ChessBoard).resize_board()
 
     def say(self, message: str, *, error: bool = False) -> None:
         if self._game_screen:
@@ -214,9 +229,6 @@ class ChessApp(App[None]):
             self.main_query("#material", Static).update(
                 material_summary(self.display_board, palette=self.palette)
             )
-            self.main_query("#score-sheet", Static).update(
-                score_sheet(self.game, self.line, self.review_ply, palette=self.palette)
-            )
 
     def _tick(self) -> None:
         # Textual may have a queued timer while it removes the screen during shutdown.
@@ -231,6 +243,79 @@ class ChessApp(App[None]):
                     "F3 to review, F4 for a new game."
                 )
                 self._persist(archive=True)
+        self._sync_computer()
+        self.refresh_status()
+
+    def _cancel_computer(self) -> None:
+        if self._engine_worker is not None:
+            self._engine_worker.cancel()
+            self._engine_worker = None
+        if self._engine is not None:
+            self._engine.close()
+            self._engine = None
+
+    def _sync_computer(self) -> None:
+        game = self.game
+        if game.result or self.studying or not game.clock.running:
+            if game.result or self._engine_worker is not None:
+                self._cancel_computer()
+            return
+        if not game.computer_turn or self._engine_worker is not None:
+            return
+        if self.stockfish is None:
+            self._computer_error(MISSING_ENGINE)
+            return
+        if self._engine is None:
+            self._engine = Stockfish(self.stockfish)
+        self._engine_worker = self.run_worker(partial(self._play_computer, game, self._engine))
+
+    async def _play_computer(self, game: GameSession, engine: Stockfish) -> None:
+        assert game.computer is not None
+        board = game.board.copy()
+        available = None
+        if game.control.timed:
+            available = game.clock.remaining[board.turn]
+            if game.control.mode == ClockMode.DELAY:
+                available += game.clock.delay_left
+        try:
+            move = await engine.move(
+                board, game.computer.difficulty, game_id=game.id, available_seconds=available
+            )
+        except (OSError, chess.engine.EngineError, ValueError, NotImplementedError) as exc:
+            if self._engine is engine:
+                self._engine_worker = None
+                self._computer_error(str(exc) or "The engine did not respond in time.")
+            return
+        if self._engine is not engine:
+            return  # This search was cancelled or replaced.
+        self._engine_worker = None
+        if (
+            self.game is not game
+            or self._quit_requested
+            or self.studying
+            or game.result
+            or not game.clock.running
+            or game.board.ply() != board.ply()
+            or game.board != board
+        ):
+            return
+        try:
+            record = game.play(move.uci())
+        except ValueError as exc:
+            if game.result:
+                self._tick()  # Flag fall takes priority over a late reply.
+            else:
+                self._computer_error(str(exc))
+            return
+        self.say(f"Stockfish played {record.san}.")
+        self._after_move()
+
+    def _computer_error(self, reason: str) -> None:
+        self._cancel_computer()
+        self.game.pause()
+        if not self.game.result:
+            self._persist()
+            self.say(f"Stockfish unavailable: {reason} Game paused; F2 to retry.", error=True)
         self.refresh_status()
 
     def refresh_status(self) -> None:
@@ -254,7 +339,7 @@ class ChessApp(App[None]):
                 side = "White" if board.turn else "Black"
                 caption = f"VARIATION / {self.line}  ·  {side} to move"
         elif self.review_ply is not None:
-            caption = f"REPLAY / {self.review_ply} OF {len(self.game.moves)} HALF-MOVES"
+            caption = f"Review · {self.review_ply} of {len(self.game.moves)} half-moves"
         elif self.game.result:
             result = self.game.result
             winner = (
@@ -264,15 +349,16 @@ class ChessApp(App[None]):
             )
             caption = f"{winner} / {result.reason}"
         elif not clock.started:
-            caption = "READY WHEN YOU ARE / F2 TO START"
+            caption = "Ready · F2 to start"
         elif not clock.running:
-            caption = "PAUSED / F2 TO RESUME"
+            caption = "Paused · F2 to resume"
         else:
-            caption = f"{self.game.side_to_move.upper()} TO MOVE"
+            if self.game.computer is None:
+                caption = f"{self.game.side_to_move} to move"
+            else:
+                caption = "Stockfish thinking…" if self.game.computer_turn else "Your turn"
             if self.game.board.is_check():
-                caption += " / CHECK"
-            if self.game.draw_offer is not None:
-                caption += " / DRAW OFFERED"
+                caption += " · Check"
         if not self.studying and not self.game.result:
             if self.game.draw_offer is not None:
                 recipient = "BLACK" if self.game.draw_offer else "WHITE"
@@ -294,6 +380,10 @@ class ChessApp(App[None]):
         draw_button.set_class(bool(claims), "draw-available")
 
     def refresh_game(self) -> None:
+        computer = self.game.computer
+        self.main_query("#edition", Static).update(
+            "PLAYER VS STOCKFISH  /  v0.1.0" if computer else "LOCAL TWO-PLAYER  /  v0.1.0"
+        )
         board = self.display_board
         self.main_query("#board", ChessBoard).set_position(
             board, flipped=self.flipped, ascii_pieces=self.ascii_pieces
@@ -307,13 +397,12 @@ class ChessApp(App[None]):
         self.main_query("#board-detail", Static).update(Text(detail))
         self.main_query("#material", Static).update(material_summary(board, palette=self.palette))
         self.main_query("#score-title", Static).update(
-            Text("SCORE SHEET" if self.line == "main" else f"LINE / {self.line}")
+            Text("Move history" if self.line == "main" else f"Line · {self.line}")
         )
-        self.main_query("#score-sheet", Static).update(
-            score_sheet(self.game, self.line, self.review_ply, palette=self.palette)
+        self.main_query("#score-sheet", MoveHistory).update_line(
+            self.game, self.line, self.review_ply
         )
-        if self.review_ply is None or self.review_ply == len(self.game.line_moves(self.line)):
-            self.main_query("#score-scroll", VerticalScroll).scroll_end(animate=False)
+        self.main_query("#live-button", Button).display = self.studying
         self.refresh_status()
 
     @on(Input.Submitted, "#move-input")
@@ -344,14 +433,30 @@ class ChessApp(App[None]):
             self.review_ply = len(self.game.line_moves(self.line))
             self.say(f"{self.line} / {san}. Your actual game is preserved as main.")
         else:
+            self._require_player_turn()
             record = self.game.play(text)
-            self.say(f"{record.san} played. {self.game.side_to_move} to move.")
+            if self.game.computer:
+                self.say(f"You played {record.san}.")
+            else:
+                self.say(f"{record.san} played. {self.game.side_to_move} to move.")
+        self._after_move()
+
+    def _after_move(self) -> None:
         self.refresh_game()
         self._tick()
         self._persist(archive=True)
 
+    def _require_player_turn(self) -> None:
+        if not self.studying and self.game.computer_turn and not self.game.result:
+            raise ValueError("It is Stockfish's turn.")
+
     @on(ChessBoard.SquareChosen)
     def choose_square(self, event: ChessBoard.SquareChosen) -> None:
+        try:
+            self._require_player_turn()
+        except ValueError as exc:
+            self.say(str(exc), error=True)
+            return
         widget = self.main_query("#board", ChessBoard)
         board = self.display_board
         square = event.square
@@ -424,6 +529,8 @@ class ChessApp(App[None]):
             "new-button": self.action_new_game,
             "clock-button": self.action_toggle_clock,
             "review-button": self.action_review,
+            "live-button": self.action_live,
+            "history-button": self.toggle_history,
             "flip-button": self.action_flip,
             "save-button": self.action_save,
             "load-button": self.action_load,
@@ -435,16 +542,31 @@ class ChessApp(App[None]):
         if action:
             action()
 
+    def _show_history(self, show: bool) -> None:
+        assert self._game_screen is not None
+        self._game_screen.set_class(show, "history-open")
+        self.main_query("#history-button", Button).label = "Hide moves" if show else "Show moves"
+
+    def toggle_history(self) -> None:
+        assert self._game_screen is not None
+        show = not self._game_screen.has_class("history-open")
+        self._show_history(show)
+        if show and self.game.line_moves(self.line):
+            self.main_query("#score-sheet", MoveHistory).focus()
+
+    @on(OptionList.OptionSelected, "#score-sheet")
+    def choose_history_move(self, event: OptionList.OptionSelected) -> None:
+        self._enter_review(event.option_index + 1)
+
     def run_command(self, text: str) -> None:
         command, _, argument = text.partition(" ")
         command, argument = command.lower(), argument.strip()
         if command in {"start", "resume"}:
             self.action_live()
-            self.game.start()
-            self.say(f"Game on. {self.game.side_to_move} to move.")
+            self._start_game()
         elif command == "pause":
             self.game.pause()
-            self.say("Paused. Press F2 to resume.")
+            self.say("Paused · F2 to resume")
         elif command == "new":
             if argument:
                 self._new_game(
@@ -453,6 +575,7 @@ class ChessApp(App[None]):
                         self.game.players[chess.WHITE],
                         self.game.players[chess.BLACK],
                         self.game.variant,
+                        computer=self.game.computer,
                     )
                 )
             else:
@@ -543,12 +666,14 @@ class ChessApp(App[None]):
             return
         elif command == "resign":
             self._require_live()
-            side = self.game.side_to_move
+            computer = self.game.computer
+            side = ("Black" if computer.side else "White") if computer else self.game.side_to_move
             self.push_screen(ConfirmScreen(f"{side}: resign this game?", "Resign"), self._resign)
         elif command in {"quit", "exit"}:
             self.action_quit()
         elif command == "quit!":
             self.auto_save = False
+            self._cancel_computer()
             self.exit()
         else:
             raise ValueError(f"Unknown command '/{command}'. Press F1 or type /help.")
@@ -568,12 +693,18 @@ class ChessApp(App[None]):
                 self.say(str(exc), error=True)
 
     def action_new_game(self) -> None:
+        computer = self.game.computer
+        names = self.game.players.copy()
+        if computer is not None:
+            names[computer.side] = computer.color
         self.push_screen(
             NewGameScreen(
                 self.game.control,
-                self.game.players[chess.WHITE],
-                self.game.players[chess.BLACK],
+                names[chess.WHITE],
+                names[chess.BLACK],
                 variant=self.game.variant,
+                stockfish_available=self.stockfish is not None,
+                computer=computer,
             ),
             self._new_game,
         )
@@ -582,12 +713,15 @@ class ChessApp(App[None]):
         if selection is None:
             return
         try:
+            if selection.computer is not None and self.stockfish is None:
+                raise ValueError(MISSING_ENGINE)
             game = GameSession(
                 selection.control,
                 selection.white,
                 selection.black,
                 variant=selection.variant,
                 chess960_position=selection.chess960_position,
+                computer=selection.computer,
             )
         except ValueError as exc:
             self.say(str(exc), error=True)
@@ -595,25 +729,35 @@ class ChessApp(App[None]):
         if self.game.clock.started or self.game.moves or self.game.variations:
             if not self._persist(archive=True):
                 return
+        self._cancel_computer()
         self.game = game
+        if game.computer is not None:
+            self.flipped = game.computer.side == chess.WHITE
         self.line, self.review_ply = "main", None
+        self._show_history(False)
         self._shown_result = None
         self.game.start()
         self.refresh_game()
         self.say(f"{self.game.format_label}. {self.game.control.description}")
         self.main_query("#move-input", Input).focus()
         self._persist()
+        self._tick()
+
+    def _start_game(self) -> None:
+        if self.game.computer is not None and self.stockfish is None:
+            raise ValueError(MISSING_ENGINE)
+        self.game.start()
+        self.say("Game started." if self.game.computer else f"{self.game.side_to_move} to move.")
 
     def action_toggle_clock(self) -> None:
         try:
             if self.game.clock.running:
                 self.game.pause()
-                self.say("Paused. Press F2 when both players are ready.")
+                self.say("Paused · F2 to resume")
             else:
                 self.action_live()
-                self.game.start()
-                self.say(f"Game on. {self.game.side_to_move} to move.")
-            self.refresh_status()
+                self._start_game()
+            self._tick()
             self._persist()
         except ValueError as exc:
             self.say(str(exc), error=True)
@@ -621,17 +765,17 @@ class ChessApp(App[None]):
     def _enter_review(self, ply: int | None = None) -> None:
         if self.game.clock.can_pause:
             self.game.pause()
+        if self._engine_worker is not None:
+            self._cancel_computer()
         if ply is not None:
             self.review_ply = ply
         elif self.review_ply is None:
             self.review_ply = len(self.game.line_moves(self.line))
+        self._show_history(True)
         self.say(
-            "Review: Ctrl+Left/Right to step; /branch name to explore. "
-            + (
-                "Clocks are paused."
-                if self.game.clock.can_pause
-                else "Correspondence deadline is still running."
-            )
+            "Clocks paused. Ctrl+Left/Right to step."
+            if self.game.clock.can_pause
+            else "Correspondence deadline is still running."
         )
         self.refresh_game()
         self._persist()
@@ -653,6 +797,9 @@ class ChessApp(App[None]):
         self._enter_review(0)
 
     def action_live(self) -> None:
+        if self.studying:
+            self._show_history(False)
+            self.main_query("#move-input", Input).focus()
         self.line, self.review_ply = "main", None
         self.refresh_game()
         self.say(
@@ -703,6 +850,8 @@ class ChessApp(App[None]):
             return
         try:
             self._require_live()
+            if self.game.computer is not None and action.command != "claim":
+                raise ValueError("Draw by agreement is not available against Stockfish.")
             if action.command == "offer":
                 self.game.offer_draw(action.color)
                 offered = "White" if self.game.draw_offer else "Black"
@@ -780,9 +929,13 @@ class ChessApp(App[None]):
             game = load_game(path)
             if (self.game.moves or self.game.clock.started) and not self._persist(archive=True):
                 return
+            self._cancel_computer()
             self.game = game
+            if game.computer is not None:
+                self.flipped = game.computer.side == chess.WHITE
             self._shown_result = game.result
             self.line, self.review_ply = "main", None
+            self._show_history(False)
             self.refresh_game()
             self.say(
                 f"Loaded {path.name}. "
@@ -792,6 +945,8 @@ class ChessApp(App[None]):
                     else "F2 to resume, F3 to review."
                 )
             )
+            if game.computer is not None and self.stockfish is None:
+                self.say(MISSING_ENGINE + " You can still review this game.", error=True)
             self.main_query("#move-input", Input).focus()
         except (OSError, ValueError) as exc:
             self.say(f"Could not load: {exc}", error=True)
@@ -805,9 +960,11 @@ class ChessApp(App[None]):
             )
             return
         self._quit_requested = True
+        self._cancel_computer()
         self.exit()
 
     def on_unmount(self) -> None:
+        self._cancel_computer()
         if not self._quit_requested and self.auto_save:
             if self.game.clock.can_pause:
                 self.game.pause()

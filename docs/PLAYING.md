@@ -12,7 +12,27 @@
 
 Legal moves, checks, castling, en passant, promotions (including underpromotion),
 checkmate, stalemate, and standard automatic draw conditions use python-chess.
-Both humans share the keyboard; there is no computer opponent or online account.
+In a local two-player game, both humans share the keyboard. No account is needed.
+
+## Play against the computer
+
+Open **F4 / New Game** and choose **Play vs Computer**. If the engine is missing,
+the dialog shows setup instructions and local play is still available. Install
+[Stockfish](https://stockfishchess.org/download/) separately and add it to PATH,
+or relaunch with `--stockfish PATH`. Then choose your color and difficulty:
+Easy, Normal, or Hard. To skip the dialog, launch with `--computer black` (you
+play White) or `--computer white` (you play Black), then press **F2** to start.
+
+Stockfish plays automatically when its turn starts and uses its own clock.
+The normal pause and review controls also stop a search. If Stockfish fails to
+respond, the game pauses without losing moves; press **F2** to retry. The human
+player may resign at any time or claim a draw when eligible on their turn.
+Draw by agreement and correspondence clocks are not available in this mode.
+
+JSON saves remember Stockfish's side and difficulty, but not the executable
+path. Use `--stockfish PATH` again when resuming if needed. You can still open a
+save to review it without Stockfish. PGN exports name Stockfish as the player;
+PGN imports are for local play or review, not resuming the opponent configuration.
 
 ## Choose a color theme
 
@@ -79,8 +99,13 @@ such as `import-1`.
 
 ## Replay and explore
 
-**F3** enters review. **Ctrl+Left/Right** steps a half-move. Move zero is the
-starting position; move eight means eight half-moves, or four complete turns.
+Click a move in **Move history** to jump straight to that position. With the
+keyboard, Tab to the list, use Up/Down to highlight a move, and press Enter.
+On compact terminals, choose **Show moves** to open the list without pausing
+play. Selecting a move enters review and pauses pausable clocks.
+
+**F3** also enters review. **Ctrl+Left/Right** steps a half-move. Move zero is
+the starting position; move eight means eight half-moves, or four complete turns.
 
 ```text
 /review
@@ -98,8 +123,9 @@ Now type moves to explore the new line. The actual game is still stored as `main
 ```
 
 `/undo` removes a move from a named variation. To branch from an earlier position
-in a variation, use `/goto` and create another named branch. Return with `/live`,
-then press F2 to resume the actual game. Branches are untimed and saved with the game.
+in a variation, pick a move or use `/goto`, then create another named branch.
+Choose **Back to live game**, press **F3**, or type `/live` to leave review.
+Press **F2** to resume a paused clock. Branches are untimed and saved with the game.
 
 ## Keys and commands
 

@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 from . import __version__
+from .engine import DIFFICULTIES, MISSING_ENGINE, ComputerOpponent, find_stockfish
 from .formats import FORMATS
 from .game import GameSession
 from .native import backend_name
@@ -57,6 +58,15 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         metavar="0-959",
         help="Scharnagl starting index; otherwise Chess960 chooses a random start.",
+    )
+    parser.add_argument(
+        "--stockfish", type=Path, metavar="PATH", help="Stockfish executable (otherwise use PATH)."
+    )
+    parser.add_argument(
+        "--computer", choices=("white", "black"), help="Which color Stockfish plays in a new game."
+    )
+    parser.add_argument(
+        "--difficulty", choices=tuple(DIFFICULTIES), help="Stockfish difficulty (default: normal)."
     )
     parser.add_argument("--list-variants", action="store_true", help="List supported game formats.")
     parser.add_argument(
@@ -151,7 +161,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"PNG terminal ready: {terminal.executable}")
         return 0
     try:
+        stockfish = find_stockfish(args.stockfish)
+        if args.difficulty and not args.computer:
+            parser.error("--difficulty requires --computer when launching a new game.")
         if args.load or args.resume:
+            if args.computer:
+                parser.error("A saved game keeps its opponent; omit --computer.")
             if args.time:
                 parser.error("A saved game keeps its original time control; omit --time.")
             if args.variant or args.chess960_position is not None:
@@ -170,7 +185,14 @@ def main(argv: list[str] | None = None) -> int:
                 variant=args.variant
                 or ("chess960" if args.chess960_position is not None else "standard"),
                 chess960_position=args.chess960_position,
+                computer=(
+                    ComputerOpponent(args.computer == "white", args.difficulty or "normal")
+                    if args.computer
+                    else None
+                ),
             )
+            if game.computer is not None and stockfish is None:
+                parser.error(MISSING_ENGINE)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if not interactive:
@@ -230,12 +252,14 @@ def main(argv: list[str] | None = None) -> int:
         ascii_pieces=args.ascii,
         color_theme=args.theme,
         renderer=renderer,
+        stockfish=stockfish,
         show_setup=not (
             args.time
             or args.load
             or args.resume
             or args.fen
             or args.variant
+            or args.computer
             or args.chess960_position is not None
         ),
         on_ready=(

@@ -11,6 +11,18 @@ Screen {
 }
 #brand { width: 1fr; height: 1; }
 #edition { width: auto; height: 1; color: $cli-muted; text-align: right; }
+#masthead .masthead-button {
+    height: 1;
+    min-width: 0;
+    margin-left: 1;
+    background: $cli-button;
+    color: $foreground;
+}
+#masthead .masthead-button:hover, #masthead .masthead-button:focus {
+    background: $cli-button-hover;
+    color: $accent;
+}
+#history-button { display: none; }
 #toolbar { height: 3; padding: 0 3; background: $surface; }
 #toolbar Button {
     min-width: 7;
@@ -26,15 +38,23 @@ Screen {
 Button.-primary { background: $accent; color: $cli-on-accent; border: tall $accent; }
 #toolbar #clock-button { background: $accent; color: $cli-on-accent; border: tall $accent; }
 #toolbar #draw-button.draw-available { background: $accent; color: $cli-on-accent; border: tall $accent; }
-#workspace { height: 1fr; padding: 0 3; }
-#play-panel { width: 1fr; height: 1fr; align-horizontal: center; padding-right: 2; }
+#workspace {
+    height: 1fr;
+    padding: 0 3;
+    layout: grid;
+    grid-size: 2 2;
+    grid-columns: 1fr 35;
+    grid-rows: 18 1fr;
+    grid-gutter: 0 2;
+}
+#play-panel { width: 1fr; height: 1fr; row-span: 2; align-horizontal: center; }
 #board-caption { height: 1; width: 100%; color: $accent; text-style: bold; text-align: center; }
-#board-frame { height: auto; width: 100%; align-horizontal: center; }
+#board-frame { height: 1fr; width: 100%; align-horizontal: center; }
 ChessBoard { width: auto; height: auto; }
 ChessBoard:focus { background: $panel; }
 #board-detail { height: 1; width: 100%; text-align: center; color: $cli-muted; }
 #material { height: 1; width: 100%; text-align: center; }
-#side-panel { width: 35; height: 1fr; }
+#clock-panel { height: 1fr; }
 ClockCard { height: 8; padding: 0 1; margin-bottom: 1; border: round $cli-border; background: $panel; }
 ClockCard.active-clock { border: round $accent; background: $cli-active-panel; }
 .clock-label { height: 1; color: $foreground; text-style: bold; }
@@ -47,8 +67,7 @@ ClockCard.active-clock .clock-label { color: $accent; }
 ClockCard.low-time .clock-digits, ClockCard.low-time .clock-text { color: $error; }
 #score-panel { height: 1fr; min-height: 3; border-top: solid $cli-border; padding-top: 0; }
 #score-title { height: 1; color: $cli-muted; text-style: bold; }
-#score-scroll { height: 1fr; scrollbar-size: 1 1; }
-#score-sheet { height: auto; padding: 1 0; }
+#score-sheet { height: 1fr; scrollbar-size: 1 1; }
 #activity { height: 1; padding: 0 3; content-align-vertical: middle; color: $cli-muted; }
 #activity.activity-error { color: $error; }
 #move-input { margin: 0 3; height: 3; border: tall $cli-border; background: $panel; }
@@ -59,22 +78,28 @@ Footer { height: 1; background: $surface; color: $cli-muted; }
 .narrow-screen #toolbar { padding: 0 1; }
 .narrow-screen #toolbar Button { margin-right: 0; min-width: 6; padding: 0; }
 .narrow-screen #workspace { padding: 0 1; }
-.narrow-screen #side-panel { width: 28; }
-.narrow-screen #play-panel { padding-right: 1; }
 .narrow-screen #move-input { margin: 0 1; }
 .narrow-screen #activity { padding: 0 1; }
-.compact-screen ClockCard { height: 5; margin-bottom: 1; }
-.compact-screen ClockCard .clock-digits { display: none; }
-.compact-screen ClockCard .clock-text { display: block; height: 1; }
-.short-screen #board-frame { border: none; padding: 0; }
+.compact-screen #edition { display: none; }
+.compact-screen #history-button { display: block; }
+.compact-screen #workspace { layout: horizontal; }
+.compact-screen #clock-panel { dock: top; layout: horizontal; height: 1; }
+.compact-screen ClockCard {
+    layout: horizontal;
+    width: 1fr;
+    height: 1;
+    border: none;
+    margin: 0;
+}
+.compact-screen ClockCard.active-clock { border: none; }
+.compact-screen ClockCard .clock-digits, .compact-screen ClockCard .clock-note { display: none; }
+.compact-screen ClockCard .clock-label { width: 1fr; }
+.compact-screen ClockCard .clock-text { display: block; width: auto; height: 1; margin-left: 1; }
+.compact-screen #score-panel { display: none; width: 34%; max-width: 35; margin-left: 1; }
+.compact-screen.history-open #score-panel { display: block; }
 .short-screen #toolbar { display: none; }
 .short-screen #move-input { height: 1; border: none; padding: 0 1; }
-.short-screen #board-detail { height: 1; padding: 0; }
-.short-screen #material { display: none; }
-.short-screen ClockCard { height: 3; border: none; margin-bottom: 1; padding: 0 1; }
-.short-screen .clock-note { height: 1; }
-.short-screen #score-sheet { padding: 0; }
-.tiny-screen #side-panel { width: 20; }
+.short-screen #board-detail, .compact-screen #material { display: none; }
 .tiny-screen #load-button, .tiny-screen #help-button { display: none; }
 ModalScreen { align: center middle; background: $background 85%; }
 .dialog {
@@ -98,6 +123,8 @@ ModalScreen { align: center middle; background: $background 85%; }
 #control-preview { height: auto; min-height: 2; color: $accent; padding-top: 1; }
 #control-preview.invalid-control { color: $error; }
 #chess960-settings { height: auto; }
+#opponent { margin-bottom: 1; }
+#computer-note { height: auto; color: $cli-muted; }
 #position-preview { height: auto; color: $cli-muted; margin-bottom: 1; }
 #position-preview.invalid-position { color: $error; }
 .form-hint { height: auto; color: $cli-muted; margin-top: 1; }
