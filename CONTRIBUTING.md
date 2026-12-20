@@ -75,6 +75,22 @@ export cannot capture by itself. They should not be described as recordings of
 a desktop terminal. Open the generated PNGs and GIF to check legibility before
 committing them.
 
+## Build the optional Rust core
+
+Chess960 starting positions can come from a small Rust library in
+`native/chess_line_core`. It is optional: without it, the game uses python-chess.
+With a Rust toolchain installed:
+
+```sh
+cargo test --locked
+python scripts/build_native.py
+```
+
+The script builds the library and copies it into `.cli-tools/native/`, where the
+game finds it. To test the Python suite against a specific build, set
+`CHESS_LINE_NATIVE_LIBRARY` to its path before running `pytest`; the Chess960
+tests then compare all 960 positions with python-chess. CI does this on every OS.
+
 ## Build a release
 
 ```sh
@@ -90,6 +106,6 @@ official release, exercise setup again, and update the validation record.
 
 For a behavior change, explain the player-visible problem and add a focused
 test when it protects clock correctness, chess rules, persistence, or input.
-Keep this release focused on standard chess with two local human players.
+Keep changes focused on local play in the terminal.
 
 Changes are contributed under GPL-3.0-or-later.

@@ -9,7 +9,7 @@ with large PNG pieces, real clocks, and room to explore the game afterwards.
 
 [![Tests](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml/badge.svg)](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-7F9B85)](https://www.python.org/downloads/)
-[![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-E6B967)](CHANGELOG.md)
+[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-E6B967)](CHANGELOG.md)
 [![GPL 3.0 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-7F9B85)](LICENSE)
 
 [Start playing](#start-playing) · [Watch the demo](#see-it-in-action) ·
@@ -64,7 +64,7 @@ terminal. [View the still image](docs/media/demo-still.png).*
 | [![New game and clock settings](docs/media/time-settings.png)](docs/media/time-settings.png) | [![Compact text board at 80 columns and 24 rows](docs/media/compact.png)](docs/media/compact.png) |
 | Thirty presets and custom clock rules | PNG graphics when available; a readable text fallback |
 
-## In the first release
+## What you can do
 
 | Feature | What you can do |
 | --- | --- |
@@ -72,6 +72,8 @@ terminal. [View the still image](docs/media/demo-still.png).*
 | A visible board | Large bundled PNG pieces, legal-move highlights, board flipping, and resizing |
 | Your kind of clock | Untimed, bullet, blitz, rapid, classical, tournament stages, increments, delays, hourglass, per-move, and correspondence |
 | Standard chess rules | Castling, en passant, underpromotion, checkmate, stalemate, and draw handling |
+| Chess960 | Any of the 960 starting positions, by number or at random, with Chess960 castling |
+| Play the computer | An optional offline Stockfish opponent at three difficulty levels |
 | Save the game | Autosave, named JSON saves, and PGN import/export |
 | Explore another line | Replay moves and create untimed variations while preserving the original game |
 
@@ -99,6 +101,20 @@ if Stockfish is not on PATH, give the executable explicitly:
 Computer play is offline and currently limited to **Standard chess**. Stockfish
 is not downloaded automatically and is not required for local two-player games.
 [Computer play details →](docs/PLAYING.md#play-against-the-computer)
+
+## Play Chess960
+
+Choose **Chess960** in New Game and enter a starting number from 0 to 959, or
+leave it blank for a random position. From the command line:
+
+```sh
+python play.py --variant chess960
+python play.py --variant chess960 --chess960-position 518
+```
+
+Castle with **O-O** / **O-O-O**, or select the king and then its rook. The king
+finishes on g/c and the rook on f/d, as in standard chess.
+[Chess960 details →](docs/PLAYING.md#play-chess960)
 
 ## Choose your pace
 

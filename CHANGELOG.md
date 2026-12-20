@@ -1,7 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-20
 
+### New
+
+- **Chess960.** Choose it in New Game or launch with `--variant chess960`. Pick
+  a starting index from 0 to 959 with `--chess960-position`, or get a random one.
+  Castling follows Chess960 rules, and saves and PGN exports keep the start.
+- **Play against Stockfish.** An optional offline opponent at Easy, Normal, or
+  Hard, chosen in New Game or with `--computer` and `--difficulty`. Stockfish is
+  not bundled: install it on PATH or pass `--stockfish PATH`. The game pauses
+  safely if the engine stops responding. Standard chess only.
+- An optional Rust library that generates Chess960 starting positions, built
+  with `scripts/build_native.py`. Without it, the game uses python-chess.
 - Six coordinated color themes: Forest, Midnight, Walnut, Plum, Parchment, and High Contrast.
 - A keyboard- and mouse-accessible theme picker with live previews, apply, and cancel.
   Open it with F7, the Theme toolbar button, or `/theme`.
@@ -9,6 +20,28 @@
   Themes cover the interface, clocks, dialogs, board, and move highlights in every renderer.
 - A dedicated visual theme gallery, complete labeled palette swatches with hex values,
   a picker preview, and a reproducible documentation media builder.
+
+### Improved
+
+- Illegal moves now explain why they were rejected, such as a blocked path, a
+  pin, or a missing castling right.
+- Draw claims list each eligible repetition or fifty-move claim, including a
+  claim made with your next move, and locked positions that no one can win end
+  as dead draws.
+- Compact boards get more room, and the move history can be browsed with the
+  mouse and keyboard.
+
+### Saves
+
+- Saves now use format version 2 to record the game format and the computer
+  opponent. Saves from 0.1.0 still load.
+
+### Development
+
+- Tests for the Stockfish opponent (using a scripted stand-in engine), Chess960,
+  illegal-move explanations, and draw claims.
+- CI builds and tests the Rust library on Windows, macOS, and Linux and runs the
+  full test suite against it.
 
 ## 0.1.0 — 2026-11-15
 

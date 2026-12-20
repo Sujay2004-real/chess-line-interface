@@ -17,6 +17,7 @@ from textual.screen import Screen
 from textual.widgets import Button, Footer, Input, OptionList, Static
 from textual.worker import Worker
 
+from . import __version__
 from .artwork import Renderer, resolve_renderer
 from .draw_rules import DrawAction, is_dead_position
 from .engine import MISSING_ENGINE, Stockfish
@@ -111,7 +112,7 @@ class ChessApp(App[None]):
     def compose(self) -> ComposeResult:
         with Horizontal(id="masthead"):
             yield Static(self._brand_text(), id="brand")
-            yield Static("LOCAL TWO-PLAYER  /  v0.1.0", id="edition")
+            yield Static(f"LOCAL TWO-PLAYER  /  v{__version__}", id="edition")
             yield Button("Show moves", id="history-button", classes="masthead-button", compact=True)
             yield Button(
                 "Back to live game", id="live-button", classes="masthead-button", compact=True
@@ -382,7 +383,7 @@ class ChessApp(App[None]):
     def refresh_game(self) -> None:
         computer = self.game.computer
         self.main_query("#edition", Static).update(
-            "PLAYER VS STOCKFISH  /  v0.1.0" if computer else "LOCAL TWO-PLAYER  /  v0.1.0"
+            f"{'PLAYER VS STOCKFISH' if computer else 'LOCAL TWO-PLAYER'}  /  v{__version__}"
         )
         board = self.display_board
         self.main_query("#board", ChessBoard).set_position(
