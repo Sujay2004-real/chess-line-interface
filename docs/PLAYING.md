@@ -34,6 +34,25 @@ path. Use `--stockfish PATH` again when resuming if needed. You can still open a
 save to review it without Stockfish. PGN exports name Stockfish as the player;
 PGN imports are for local play or review, not resuming the opponent configuration.
 
+## Play Chess960
+
+Open **F4 / New Game**, choose **Chess960** as the game format, and enter a
+starting index from **0 to 959**, or leave it blank for a random start. Index
+518 is the standard setup. From the command line, use `--variant chess960` and,
+optionally, `--chess960-position N`. `--list-variants` lists the formats.
+
+To castle, type **O-O** or **O-O-O**, or click the king and then its highlighted
+rook. The king always finishes on g1/c1 (g8/c8) and the rook on f1/d1 (f8/d8).
+Coordinate input uses king-to-rook moves, such as **b1h1**, because the king's
+destination square alone can be ambiguous in Chess960.
+
+Saves and PGN exports keep the starting position (PGN uses the `Variant` and
+`FEN` headers). Computer play is available only in Standard chess.
+
+An optional Rust library can generate the starting positions; without it the
+game uses python-chess, with identical results. See
+[Contributing](../CONTRIBUTING.md#build-the-optional-rust-core).
+
 ## Choose a color theme
 
 Press **F7**, click **Theme** in the toolbar, or enter `/theme` (also `/themes`).

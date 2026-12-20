@@ -1,4 +1,35 @@
-# Release checks — 0.1.0
+# Release checks
+
+## 0.2.0
+
+Checked on **Linux with Python 3.11**, 2026-12-20, and in GitHub Actions.
+
+- **255 tests passed** with one skip: the Rust parity test, which runs only
+  when a built library is provided. With the library built by
+  `scripts/build_native.py` and set in `CHESS_LINE_NATIVE_LIBRARY`, all
+  **256 passed**, including a comparison of all 960 Chess960 starting
+  positions with python-chess.
+- New tests cover the Stockfish opponent through a scripted stand-in engine
+  (move selection, engines without skill levels, and the app playing the
+  engine's reply automatically), Chess960 setup, castling, saves and PGN,
+  loading 0.1.0 saves, illegal-move explanations, draw claims, and dead
+  positions.
+- `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, and
+  `cargo test --locked` passed.
+- Ruff lint and formatting checks passed. The source distribution and wheel
+  built as version 0.2.0, and `--version` reports 0.2.0.
+- CI runs the Python suite on Windows, macOS, and Linux with Python 3.11 and
+  3.14, and a separate job builds the Rust library on each OS and runs the full
+  suite against it.
+
+- A real **Stockfish 16** binary returned legal opening moves at Easy, Normal,
+  and Hard, and in a headless app session it answered 1. e4 automatically
+  under a 3+2 clock.
+
+Not checked for this release: a desktop terminal session. The README
+screenshots were not regenerated and still show the 0.1.0 header.
+
+## 0.1.0
 
 Checked locally on **Windows with Python 3.14.6 and 3.11.15**, 2026-11-15.
 
