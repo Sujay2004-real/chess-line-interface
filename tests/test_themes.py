@@ -110,7 +110,7 @@ def test_unreadable_preferences_fall_back_and_do_not_replace_named_games(tmp_pat
     app = ChessApp(data_dir=tmp_path, show_setup=False, auto_save=False)
     assert app.palette.id == "forest"
     assert load_game(save).id == game.id
-    assert json.loads(save.read_text(encoding="utf-8"))["schema"] == 1
+    assert json.loads(save.read_text(encoding="utf-8"))["schema"] == 2
 
 
 async def test_preference_write_failure_keeps_the_selected_theme_usable(tmp_path, monkeypatch):

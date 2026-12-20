@@ -104,10 +104,16 @@ def test_fivefold_repetition_is_automatic(time_source):
 
 def test_draw_offer_must_be_accepted_by_opponent(time_source):
     game = game_for(time_source)
-    game.offer_draw()
-    with pytest.raises(ValueError):
-        game.accept_draw()
+    with pytest.raises(ValueError, match="initial move"):
+        game.offer_draw()
     game.play("e4")
+    with pytest.raises(ValueError, match="initial move"):
+        game.offer_draw()
+    game.play("e5")
+    game.offer_draw()
+    with pytest.raises(ValueError, match="Only the opponent"):
+        game.accept_draw()
+    game.play("Nf3")
     game.accept_draw()
     assert game.result.reason == "Draw by agreement"
 
@@ -186,7 +192,7 @@ def test_atomic_saves_are_json_and_names_cannot_escape_directory(time_source, tm
     store = GameStore(tmp_path)
     game = game_for(time_source)
     path = store.save(game, "test-game")
-    assert json.loads(path.read_text())["schema"] == 1
+    assert json.loads(path.read_text())["schema"] == 2
     game.play("e4")
     store.save(game, "test-game")
     assert len(load_game(path).moves) == 1
