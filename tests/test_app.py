@@ -153,6 +153,8 @@ async def test_moves_typed_faster_than_the_app_responds_are_all_played(time_sour
         await pilot.press("f2")
         for character in "e4\re5\rNf3\r":
             app.post_message(Key("enter" if character == "\r" else character, character))
-        await pilot.pause()
-        await pilot.pause(0.2)
+        for _ in range(100):
+            if len(app.game.moves) == 3:
+                break
+            await pilot.pause(0.05)
         assert [move.san for move in app.game.moves] == ["e4", "e5", "Nf3"]
