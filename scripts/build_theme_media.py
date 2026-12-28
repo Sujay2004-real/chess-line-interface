@@ -14,6 +14,7 @@ from pathlib import Path
 from build_media import capture_frame, image_uri, render_svg
 from capture_demo import screenshot
 from PIL import Image
+from textual.widgets import Input
 
 from chess_line_interface.app import ChessApp
 from chess_line_interface.game import GameSession
@@ -202,6 +203,7 @@ async def build(destination: Path) -> None:
     position, remaining = game.board.fen(), game.clock.remaining.copy()
     app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="forest")
     async with app.run_test(size=(120, 38)) as pilot:
+        app.query_one("#move-input", Input).cursor_blink = False
         for theme in THEMES:
             app.apply_color_theme(theme.id)
             await pilot.pause()
@@ -214,6 +216,7 @@ async def build(destination: Path) -> None:
         game, show_setup=False, auto_save=False, renderer="blocks", color_theme="parchment"
     )
     async with picker.run_test(size=(100, 36)) as pilot:
+        picker.query_one("#move-input", Input).cursor_blink = False
         await pilot.press("f7")
         assert isinstance(picker.screen, ThemeScreen)
         render_svg(screenshot(picker), width=1280).save(destination / "picker.png", optimize=True)

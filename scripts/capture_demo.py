@@ -11,6 +11,7 @@ os.environ.pop("NO_COLOR", None)
 os.environ["COLORTERM"] = "truecolor"
 
 from terminal_svg import solid_borders  # noqa: E402
+from textual.widgets import Input  # noqa: E402
 
 from chess_line_interface.app import ChessApp  # noqa: E402
 from chess_line_interface.game import GameSession  # noqa: E402
@@ -81,6 +82,7 @@ async def capture(destination: Path = DOCS) -> None:
             game, show_setup=False, auto_save=False, renderer=renderer, color_theme="forest"
         )
         async with app.run_test(size=size) as pilot:
+            app.query_one("#move-input", Input).cursor_blink = False
             await pilot.pause()
             if renderer == "sixel":
                 # Native graphics contain control bytes, which aren't valid SVG text.
