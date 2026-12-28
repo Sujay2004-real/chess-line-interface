@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from .formats import FORMATS
 from .game import GameSession
 from .native import backend_name
 from .paths import games_directory
+from .stockfish_setup import ensure_stockfish
 from .storage import GameStore, load_game
 from .terminal_setup import (
     SetupError,
@@ -61,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Scharnagl starting index; otherwise Chess960 chooses a random start.",
     )
     parser.add_argument(
-        "--stockfish", type=Path, metavar="PATH", help="Stockfish executable (otherwise use PATH)."
+        "--stockfish", type=Path, metavar="PATH", help="Stockfish executable to use."
     )
     parser.add_argument(
         "--computer", choices=("white", "black"), help="Which color Stockfish plays in a new game."
@@ -97,6 +99,11 @@ def main(argv: list[str] | None = None) -> int:
         "--setup-terminal",
         action="store_true",
         help="Prepare a compatible terminal for later offline play, then exit.",
+    )
+    setup.add_argument(
+        "--setup-stockfish",
+        action="store_true",
+        help="Download the official Stockfish for computer play and analysis, then exit.",
     )
     setup.add_argument(
         "--doctor",
@@ -142,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         from .artwork import resolve_renderer
 
         doctor(resolve_renderer() if interactive else None)
+        print(f"Stockfish: {find_stockfish() or 'not installed (run --setup-stockfish)'}")
         print(f"Saved games: {args.data_dir.absolute()}")
         try:
             print(f"Chess960 starting positions: {backend_name()} backend")
@@ -161,6 +169,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"PNG terminal setup failed: {exc}", file=sys.stderr)
             return 1
         print(f"PNG terminal ready: {terminal.executable}")
+        return 0
+    if args.setup_stockfish:
+        try:
+            engine = ensure_stockfish()
+        except (SetupError, OSError, ValueError, tarfile.TarError, zipfile.BadZipFile) as exc:
+            print(f"Stockfish setup failed: {exc}", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            print("\nSetup cancelled. Run it again to retry.")
+            return 130
+        print(f"Stockfish ready: {engine}")
         return 0
     try:
         stockfish = find_stockfish(args.stockfish)

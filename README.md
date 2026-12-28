@@ -21,16 +21,44 @@ explore the game afterwards.
 
 ## Start playing
 
-Install **[Python 3.11+](https://www.python.org/downloads/)** and
-**[pipx](https://pipx.pypa.io/stable/installation/)**, then run:
+One command installs the game, Python if you don't have it, and the Stockfish engine.
+Paste it into a terminal:
+
+**Windows — PowerShell**
+
+```powershell
+irm https://raw.githubusercontent.com/Sujay2004-real/chess-line-interface/HEAD/install.ps1 | iex
+```
+
+**macOS / Linux**
+
+```sh
+curl -LsSf https://raw.githubusercontent.com/Sujay2004-real/chess-line-interface/HEAD/install.sh | sh
+```
+
+Then type `chess-line` to play. Run the same command again to update. It needs no
+administrator access and stays in your user folders; read
+[install.ps1](install.ps1) or [install.sh](install.sh) first if you like, or see
+[what it installs and how to remove it](docs/TERMINALS.md#the-one-command-installer).
+
+*Stockfish setup needs the next release. With 0.2.1, the command installs the game
+without it.*
+
+### Install with pipx or uv
+
+With **[Python 3.11+](https://www.python.org/downloads/)** and
+**[pipx](https://pipx.pypa.io/stable/installation/)**:
 
 ```sh
 pipx install chess-line-interface
-chess-line
+chess-line --setup-stockfish
 ```
 
-Update later with `pipx upgrade chess-line-interface`. If you use
-[uv](https://docs.astral.sh/uv/), `uvx chess-line-interface` plays without installing.
+The second command is optional and downloads Stockfish *(next release)*. Update later with
+`pipx upgrade chess-line-interface`. If you use [uv](https://docs.astral.sh/uv/),
+`uvx chess-line-interface` plays without installing.
+
+### Your first game
 
 Choose a time format and select **Start game**. Type `e4` and press Enter, or click
 a piece and its destination. **F2** starts or pauses the clock; **F1** opens help.
@@ -105,24 +133,25 @@ Online multiplayer is not included.
 
 ## Play against Stockfish
 
-Choose **Play vs Computer** in New Game. If Stockfish isn't installed, the
-dialog shows how to enable it. Download [Stockfish](https://stockfishchess.org/download/),
-extract it, and put `stockfish` on your PATH. You can also start directly from
+Choose **Play vs Computer** in New Game. The
+one-command installer includes [Stockfish](https://stockfishchess.org/). Otherwise,
+`chess-line --setup-stockfish` downloads the official build for your computer
+*(next release)*, or put your own `stockfish` on your PATH. You can also start directly from
 the command line:
 
 ```sh
 chess-line --computer black --difficulty easy --time untimed
 ```
 
-`--computer black` means **you play White**. Press **F2** to start. On Windows,
-if Stockfish is not on PATH, give the executable explicitly:
+`--computer black` means **you play White**. Press **F2** to start. To use
+a particular engine, give its path:
 
 ```powershell
 chess-line --stockfish "C:\Games\Stockfish\stockfish.exe" --computer black --difficulty easy
 ```
 
 Computer play is offline and currently limited to **Standard chess**. Stockfish
-is not downloaded automatically and is not required for local two-player games.
+is not required for local two-player games.
 [Computer play details →](docs/PLAYING.md#play-against-the-computer)
 
 ## Learn from your games

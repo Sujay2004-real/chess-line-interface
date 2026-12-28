@@ -43,8 +43,8 @@ focus the board with Tab and use arrow keys and Enter/Space.
 
 * Choose **Standard** or **Chess960** in New game. Chess960 accepts a starting
   index from **0 to 959**; leave it blank for a random position.
-* In New game, choose **Play vs Computer** for Standard chess. Install Stockfish
-  on PATH or launch with **--stockfish PATH**. Only your side accepts player moves.
+* In New game, choose **Play vs Computer** for Standard chess. Run
+  `chess-line --setup-stockfish` once to add the engine. Only your side accepts player moves.
 * In Chess960, castle with **O-O** / **O-O-O**, or select the king and its
   highlighted rook. The king finishes on g/c and the rook on f/d.
   Coordinate castling uses king-to-rook input, such as **e1h1**.
@@ -301,7 +301,7 @@ class NewGameScreen(ModalScreen[NewGameOptions | None]):
         note = ""
         if wants_computer:
             if not self.stockfish_available:
-                note = f"{MISSING_ENGINE} Download: stockfishchess.org."
+                note = MISSING_ENGINE
             elif self.variant != "standard":
                 note = "Computer play is only available in Standard chess."
             elif control is not None and control.mode == ClockMode.CORRESPONDENCE:

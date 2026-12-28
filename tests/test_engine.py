@@ -46,6 +46,7 @@ def test_computer_opponent_round_trips_and_rejects_bad_saves():
 
 
 def test_find_stockfish_uses_path_or_validates_an_explicit_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHESS_LINE_TOOLS_DIR", str(tmp_path / "tools"))
     monkeypatch.setattr(engine_module.shutil, "which", lambda name: None)
     assert find_stockfish() is None
     monkeypatch.setattr(engine_module.shutil, "which", lambda name: str(tmp_path / "sf"))

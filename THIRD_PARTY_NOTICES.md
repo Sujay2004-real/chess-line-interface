@@ -27,6 +27,15 @@ Bundled piece artwork:
 Dependencies retain their own notices and licenses in their installed packages.
 No chess engine binaries or online chess services are included in this release.
 
+Optional chess engine:
+
+- [Stockfish](https://github.com/official-stockfish/Stockfish), by the Stockfish
+  developers: GPL-3.0. `--setup-stockfish` and the one-command installers download the
+  official Stockfish 19 release into the game's tools folder and run it as a separate
+  program. The complete upstream archive is extracted, including its license and source.
+  URLs, sizes, and SHA-256 hashes are pinned in
+  `src/chess_line_interface/assets/stockfish-downloads.json`.
+
 Optional companion terminal:
 
 - [WezTerm](https://github.com/wezterm/wezterm), by Wez Furlong and contributors:
