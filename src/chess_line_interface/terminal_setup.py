@@ -1,4 +1,4 @@
-"""Detect terminal support and provision a project-local graphics terminal."""
+"""Detect terminal support and provision a graphics terminal."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from importlib.resources import files
 from pathlib import Path, PurePosixPath
 
 from . import __version__
+from .paths import tools_directory
 
 
 class SetupError(RuntimeError):
@@ -32,10 +33,6 @@ class SetupError(RuntimeError):
 class Terminal:
     kind: str
     executable: Path
-
-
-def tools_directory() -> Path:
-    return Path(os.environ.get("CHESS_LINE_TOOLS_DIR", Path.cwd() / ".cli-tools")).absolute()
 
 
 def terminal_name(environ: dict[str, str] | None = None, system: str | None = None) -> str:
@@ -362,6 +359,7 @@ def relaunch_with_graphics(
     response = request.with_suffix(".ready")
     program = [
         sys.executable,
+        "-P",  # Do not import modules from the folder where the game was launched.
         "-m",
         "chess_line_interface",
         *arguments,

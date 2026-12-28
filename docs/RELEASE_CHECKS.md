@@ -1,5 +1,21 @@
 # Release checks
 
+## 0.2.1
+
+Checked on **Linux with Python 3.13**, 2026-12-28. The release workflow also runs
+the full suite on Windows, macOS, and Linux before it publishes.
+
+- The built wheel was installed with **pipx** into its own environment. The
+  installed `chess-line` command started a 3+2 game in a terminal session, accepted
+  `e4`, saved on exit, and reopened the game with `--resume` from another folder.
+- New tests cover the save and tools folders for installed and project copies, and
+  stop a release whose version has no changelog notes.
+- `twine check --strict` passed, and the PyPI description uses full addresses for
+  every image and link.
+
+Not checked for this release: the companion terminal opening from an installed copy
+on a desktop.
+
 ## 0.2.0
 
 Checked on **Linux with Python 3.11**, 2026-12-20, and in GitHub Actions.

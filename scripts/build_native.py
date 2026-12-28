@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from chess_line_interface.native import ABI_VERSION, library_filename
-from chess_line_interface.terminal_setup import tools_directory
+from chess_line_interface.paths import tools_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 

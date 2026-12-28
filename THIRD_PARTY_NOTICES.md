@@ -31,7 +31,7 @@ Optional companion terminal:
 
 - [WezTerm](https://github.com/wezterm/wezterm), by Wez Furlong and contributors:
   MIT. When necessary, the launcher downloads the official portable release
-  `20240203-110809-5046fc22` into the local `.cli-tools/` directory. The complete
+  `20240203-110809-5046fc22` into the game's local tools folder. The complete
   upstream archive is extracted, retaining its bundled notices. Terminal binaries
   are downloaded separately and are not redistributed in this project's release.
   URLs, sizes, and upstream SHA-256 hashes are pinned in
