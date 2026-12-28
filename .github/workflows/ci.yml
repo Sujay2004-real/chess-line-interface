@@ -83,7 +83,7 @@ jobs:
             Windows)
               curl -sSLf --retry 3 -o stockfish.zip "$STOCKFISH_ZIP"
               echo "$STOCKFISH_SHA256 *stockfish.zip" | sha256sum -c -
-              unzip -q stockfish.zip -d "$RUNNER_TEMP"
+              python -m zipfile -e stockfish.zip "$RUNNER_TEMP"
               engine=$(cygpath -m "$RUNNER_TEMP/stockfish/stockfish-windows-x86-64-avx2.exe") ;;
             macOS)
               brew install stockfish
