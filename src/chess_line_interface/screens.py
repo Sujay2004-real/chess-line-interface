@@ -86,6 +86,20 @@ focus the board with Tab and use arrow keys and Enter/Space.
 * Choose **Back to live game**, press **F3**, or type **/live** to leave replay.
   Resume with **F2** when you are ready.
 
+## Analyze and review with Stockfish
+
+These use the same optional Stockfish as computer play and work in both formats.
+
+* **F10** or **/analyze** turns on analysis. The bar shows who is better, the
+  board highlights the best move, and the side panel lists the top three lines.
+  Play any move to explore it; your actual game stays unchanged.
+* **Ctrl+T** or **/hint** suggests a piece to move. Press it again for the move.
+* **Ctrl+R** or **/review game** checks every move and lists inaccuracies (**?!**),
+  mistakes (**?**), and blunders (**??**) with the best move. **✓** marks moves
+  that Stockfish would have played. Choose one to see it on the board.
+* Scores are in pawns: **+1.50** favors White, **-1.50** favors Black, and
+  **M3** means White can force mate in three.
+
 ## Custom time controls
 
 * **untimed** — no clock.

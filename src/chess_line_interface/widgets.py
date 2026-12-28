@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import chess
 from PIL import Image
 from rich.style import Style
@@ -15,6 +17,7 @@ from textual.widget import Widget
 from textual.widgets import Digits, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from .analysis_widgets import EvalBar
 from .artwork import image_widget, piece_text_color, square_blocks, square_png
 from .game import GameSession
 from .themes import DEFAULT_THEME, ColorTheme
@@ -40,7 +43,17 @@ def last_move_squares(board: chess.Board) -> set[chess.Square]:
 
 class BoardFrame(Vertical):
     def on_resize(self, event: events.Resize) -> None:
-        self.query_one(ChessBoard).resize_board(event.size)
+        self.fit()
+
+    def fit(self) -> None:
+        """Size the board to the space left beside the evaluation bar, when that is shown."""
+        size = self.content_size
+        bars = self.query(EvalBar)
+        width = size.width - sum(EvalBar.WIDTH for bar in bars if bar.display)
+        board = self.query_one(ChessBoard)
+        board.resize_board(Size(max(0, width), size.height))
+        for bar in bars:
+            bar.styles.height = board.styles.height
 
 
 class ChessBoard(Widget, can_focus=True):
@@ -68,6 +81,7 @@ class ChessBoard(Widget, can_focus=True):
         self.renderer = renderer
         self.palette = palette
         self._selected: chess.Square | None = None
+        self._hint: tuple[chess.Square, ...] = ()
         self.cursor_square = chess.E2
         self.cell_width = 6
         self.cell_height = 3
@@ -88,6 +102,13 @@ class ChessBoard(Widget, can_focus=True):
         self._selected = square
         self._sync_artwork()
         self.refresh()
+
+    def set_hint(self, *squares: chess.Square) -> None:
+        """Highlight a suggested piece and, when given a second square, its destination."""
+        if squares != self._hint:
+            self._hint = squares
+            self._sync_artwork()
+            self.refresh()
 
     def compose(self) -> ComposeResult:
         if self._image_widget is not None:
@@ -119,6 +140,7 @@ class ChessBoard(Widget, can_focus=True):
         self.position = board
         self.flipped = flipped
         self.ascii_pieces = ascii_pieces
+        self._hint = ()
         self.selected = None
 
     def set_palette(self, palette: ColorTheme) -> None:
@@ -133,6 +155,7 @@ class ChessBoard(Widget, can_focus=True):
         targets = {
             move.to_square for move in board.legal_moves if move.from_square == self.selected
         }
+        hint = self._hint if self.selected is None else ()
         checked_king = board.king(board.turn) if board.is_check() else None
         tiles = []
         for row in range(8):
@@ -146,6 +169,10 @@ class ChessBoard(Widget, can_focus=True):
                 if square == self.selected:
                     background = palette.selected_square
                 elif self.has_focus and square == self.cursor_square:
+                    background = palette.cursor_square
+                elif square in hint[:1]:
+                    background = palette.selected_square
+                elif square in hint[1:]:
                     background = palette.cursor_square
                 if square == checked_king:
                     background = palette.check_square
@@ -179,6 +206,7 @@ class ChessBoard(Widget, can_focus=True):
             self.position.peek().uci() if self.position.move_stack else None,
             self.flipped,
             self.selected,
+            self._hint,
             self.cursor_square if self.has_focus else None,
             self.cell_width,
             self.cell_height,
@@ -334,13 +362,16 @@ class ClockCard(Vertical):
         self.query_one(".clock-note", Static).update(Text(note))
 
 
-def history_options(session: GameSession, moves: tuple[str, ...]) -> list[Option]:
+def history_options(
+    session: GameSession, moves: tuple[str, ...], marks: Sequence[str] = ()
+) -> list[Option]:
     board = session.root_board()
     options = []
-    for uci in moves:
+    for index, uci in enumerate(moves):
         number = f"{board.fullmove_number}{'.' if board.turn else '...'}"
         move = chess.Move.from_uci(uci)
-        options.append(Option(Text(f"{number} {board.san(move)}")))
+        mark = f" {marks[index]}" if index < len(marks) and marks[index] else ""
+        options.append(Option(Text(f"{number} {board.san(move)}{mark}")))
         board.push(move)
     return options or [Option("No moves yet", disabled=True)]
 
@@ -348,15 +379,17 @@ def history_options(session: GameSession, moves: tuple[str, ...]) -> list[Option
 class MoveHistory(OptionList):
     def __init__(self, **kwargs: object) -> None:
         super().__init__(compact=True, **kwargs)
-        self._line: tuple[GameSession, str, tuple[str, ...]] | None = None
+        self._line: tuple[GameSession, str, tuple[str, ...], tuple[str, ...]] | None = None
         self._ply: int | None = None
 
-    def update_line(self, session: GameSession, line: str, ply: int | None) -> None:
+    def update_line(
+        self, session: GameSession, line: str, ply: int | None, marks: tuple[str, ...] = ()
+    ) -> None:
         moves = tuple(session.line_moves(line))
-        key = (session, line, moves)
+        key = (session, line, moves, marks)
         changed = key != self._line
         if changed:
-            self.set_options(history_options(session, moves))
+            self.set_options(history_options(session, moves, marks))
             self._line = key
         if changed or ply != self._ply:
             target = len(moves) if ply is None else ply

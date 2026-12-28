@@ -284,7 +284,10 @@ class GameSession:
         self.variations[name].append(move.uci())
         return san
 
-    def export_pgn(self) -> str:
+    def export_pgn(
+        self, annotate: Callable[[int, chess.pgn.ChildNode], object] | None = None
+    ) -> str:
+        """Export the game; ``annotate`` may add evaluations to each main-line move by ply."""
         game = chess.pgn.Game()
         if self.root_fen != chess.STARTING_FEN or self.variant == "chess960":
             game.setup(self.root_board())
@@ -302,12 +305,14 @@ class GameSession:
             game.headers["Termination"] = self.result.reason
         node: chess.pgn.GameNode = game
         board = self.root_board()
-        for record in self.moves:
+        for ply, record in enumerate(self.moves, 1):
             mover = board.turn
             move = chess.Move.from_uci(record.uci)
             node = node.add_variation(move)
             if self.control.timed:
                 node.set_clock(record.white_seconds if mover else record.black_seconds)
+            if annotate is not None:
+                annotate(ply, node)
             board.push(move)
         for name, moves in self.variations.items():
             node = game

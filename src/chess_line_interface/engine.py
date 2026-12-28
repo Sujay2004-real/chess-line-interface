@@ -55,6 +55,14 @@ def find_stockfish(explicit: Path | None = None) -> Path | None:
     return path
 
 
+async def open_engine(
+    executable: Path,
+) -> tuple[asyncio.SubprocessTransport, chess.engine.UciProtocol]:
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    async with asyncio.timeout(5):
+        return await chess.engine.popen_uci([str(executable)], creationflags=flags)
+
+
 class Stockfish:
     def __init__(self, executable: Path) -> None:
         self.executable = executable
@@ -73,11 +81,7 @@ class Stockfish:
         if available_seconds is not None:
             seconds = min(seconds, max(0.001, available_seconds - 0.05))
         if self._protocol is None:
-            flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-            async with asyncio.timeout(5):
-                self._transport, self._protocol = await chess.engine.popen_uci(
-                    [str(self.executable)], creationflags=flags
-                )
+            self._transport, self._protocol = await open_engine(self.executable)
             if "Skill Level" not in self._protocol.options:
                 raise chess.engine.EngineError(
                     "The selected engine does not support Stockfish skill levels."
