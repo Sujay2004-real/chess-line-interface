@@ -1,6 +1,7 @@
 """Build every README and guide image, including the demo recording, from the actual app.
 
 Install the documentation extra first: python -m pip install -e '.[docs]'.
+The analysis scenes need Stockfish on PATH, or pass --stockfish PATH.
 Pass --output-dir PATH to write a copy elsewhere instead of updating docs/.
 These are app-rendered previews, not captures of a desktop terminal emulator.
 """
@@ -11,19 +12,26 @@ import argparse
 import asyncio
 import base64
 import io
+from collections.abc import Callable
 from html import escape
 from pathlib import Path
 
 import resvg_py
 from capture_demo import DOCS, capture, native_preview, screenshot
 from PIL import Image
+from textual.widget import Widget
 from textual.widgets import Input
 
 from chess_line_interface import __version__
+from chess_line_interface.analysis_widgets import GameReviewScreen
 from chess_line_interface.app import ChessApp
+from chess_line_interface.engine import MISSING_ENGINE, find_stockfish
 from chess_line_interface.game import GameSession
+from chess_line_interface.storage import load_game
 from chess_line_interface.time_controls import parse_control
 
+EXAMPLE_GAME = DOCS.parent / "examples" / "opera-game.pgn"
+EVALUATION_DEPTH = 16
 BACKGROUND = "#101E16"
 GOLD = "#E6B967"
 CREAM = "#E5EBDD"
@@ -97,7 +105,7 @@ def captioned(image: Image.Image, number: int, title: str) -> Image.Image:
 
 
 async def capture_frame(app: ChessApp, pilot) -> Image.Image:
-    artwork = app.query_one("#board-artwork")
+    artwork = app.main_query("#board-artwork", Widget)
     artwork.display = False
     await pilot.pause()
     surrounding_ui = screenshot(app)
@@ -109,12 +117,15 @@ async def capture_frame(app: ChessApp, pilot) -> Image.Image:
 class Recorder:
     """Drive the app and keep a captioned, timed frame after each visible change."""
 
-    def __init__(self, app: ChessApp, pilot, elapsed: list[float]) -> None:
-        self.app, self.pilot, self.elapsed = app, pilot, elapsed
+    def __init__(self) -> None:
+        self.elapsed = [0.0]
         self.frames: list[Image.Image] = []
         self.durations: list[int] = []
         self.scene = 0
         self.title = ""
+
+    def drive(self, app: ChessApp, pilot) -> None:
+        self.app, self.pilot = app, pilot
 
     def caption(self, title: str) -> None:
         self.scene += 1
@@ -126,6 +137,20 @@ class Recorder:
         frame = await capture_frame(self.app, self.pilot)
         self.frames.append(captioned(frame, self.scene, self.title))
         self.durations.append(milliseconds)
+
+    async def wait_for(self, ready: Callable[[], bool], seconds: int = 90) -> None:
+        """Wait for Stockfish without recording anything."""
+        async with asyncio.timeout(seconds):
+            while not ready():
+                await self.pilot.pause(0.05)
+
+    async def evaluated(self) -> None:
+        """Wait for a settled evaluation of the position on the board."""
+        await self.wait_for(
+            lambda: (
+                self.app.evaluation is not None and self.app.evaluation.depth >= EVALUATION_DEPTH
+            )
+        )
 
     async def think(self, seconds: int) -> None:
         """Let the game clock run, recording each second at double speed."""
@@ -172,16 +197,16 @@ class Recorder:
         )
 
 
-async def record_demo(media: Path) -> Recorder:
+async def record_demo(media: Path, stockfish: Path) -> Recorder:
     """Record the walkthrough. Add a scene here when a new feature belongs in the demo."""
-    elapsed = [0.0]
-    game = GameSession(parse_control("3+2"), now=lambda: elapsed[0])
+    demo = Recorder()
+    game = GameSession(parse_control("3+2"), now=lambda: demo.elapsed[0])
     app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="forest")
     async with app.run_test(size=(120, 38)) as pilot:
         app.query_one("#move-input", Input).cursor_blink = False
         await pilot.pause()
         cover(app.query_one("#board-artwork").image, media)
-        demo = Recorder(app, pilot, elapsed)
+        demo.drive(app, pilot)
 
         demo.caption("Choose your pace. This is 3 + 2 blitz.")
         await demo.show(1500)
@@ -208,12 +233,36 @@ async def record_demo(media: Path) -> Recorder:
         for ply in (3, 2, 1):
             await demo.press("ctrl+left", hold=700)
             assert app.review_ply == ply
-        demo.durations[-1] = 2000
+
+    app = ChessApp(
+        load_game(EXAMPLE_GAME),
+        show_setup=False,
+        auto_save=False,
+        renderer="sixel",
+        color_theme="forest",
+        stockfish=stockfish,
+    )
+    async with app.run_test(size=(120, 38)) as pilot:
+        app.query_one("#move-input", Input).cursor_blink = False
+        await pilot.pause()
+        demo.drive(app, pilot)
+        demo.caption("F10 shows who is winning and the best move.")
+        await pilot.press("f10")
+        for ply in (17, 18, 19):
+            app._enter_review(ply)
+            await demo.evaluated()
+            await demo.show(1300)
+        demo.frames[-1].save(media / "analysis.png", optimize=True)
+        demo.caption("Ctrl+R reviews the whole game and finds the mistakes.")
+        await pilot.press("ctrl+r")
+        await demo.wait_for(lambda: isinstance(app.screen, GameReviewScreen))
+        await demo.show(3000)
+        demo.frames[-1].save(media / "game-review.png", optimize=True)
     demo.save(media / "demo.gif")
     return demo
 
 
-async def build(docs: Path) -> None:
+async def build(docs: Path, stockfish: Path) -> None:
     # build_theme_media imports this module's rendering helpers.
     from build_theme_media import build as build_themes
 
@@ -226,7 +275,7 @@ async def build(docs: Path) -> None:
         if name in ("compact", "new-game"):
             target = "time-settings" if name == "new-game" else name
             rendered.save(media / f"{target}.png", optimize=True)
-    demo = await record_demo(media)
+    demo = await record_demo(media, stockfish)
     await build_themes(media / "themes")
     seconds = sum(demo.durations) / 1000
     print(f"Built the cover, screenshots, and a {seconds:.0f}-second demo in {docs}")
@@ -235,7 +284,12 @@ async def build(docs: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=DOCS, help="default: docs/")
-    asyncio.run(build(parser.parse_args().output_dir))
+    parser.add_argument("--stockfish", type=Path, help="Stockfish executable (default: from PATH)")
+    args = parser.parse_args()
+    stockfish = find_stockfish(args.stockfish)
+    if stockfish is None:
+        parser.error(MISSING_ENGINE)
+    asyncio.run(build(args.output_dir, stockfish))
 
 
 if __name__ == "__main__":

@@ -137,7 +137,9 @@ python scripts/build_media.py --output-dir build/media-preview
 ```
 
 Open the images to check that they are legible, then run
-`python scripts/build_media.py` to update `docs/`. It takes about half a minute.
+`python scripts/build_media.py` to update `docs/`. It takes about a minute. The analysis
+scenes need [Stockfish](https://stockfishchess.org/download/) on your PATH, or pass
+`--stockfish PATH`.
 
 | Script | What it makes |
 | --- | --- |
@@ -148,8 +150,9 @@ Open the images to check that they are legible, then run
 
 To show a new feature in the demo, add a scene to `record_demo` in `build_media.py`:
 set a `caption`, then drive the app with `press`, `enter_move`, `click_square`, and
-`think`. Each call records what changed. Keep the recording under 30 seconds. The
-clock is simulated, so the moves and clock readings are the same on every run. Fonts
+`think`. Each call records what changed. Use `evaluated` to wait for Stockfish. Keep the recording under 30 seconds. The
+clock is simulated, so the moves and clock readings are the same on every run;
+Stockfish scores can vary slightly. Fonts
 differ between systems, so build all the images on one computer.
 
 `build_theme_media.py` reads colors directly from `themes.py` and checks that theme

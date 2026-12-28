@@ -5,7 +5,9 @@
 | Asset | Contents |
 | --- | --- |
 | `cover.png` | Project cover using the game's palette and actual starting board artwork |
-| `demo.gif` | A short app-rendered walkthrough: clocks, clicked and typed moves, board flip, and replay |
+| `demo.gif` | A short app-rendered walkthrough: clocks, clicked and typed moves, board flip, replay, analysis, and game review |
+| `analysis.png` | Stockfish analysis of `examples/opera-game.pgn` after 10. Nxb5 |
+| `game-review.png` | The game review of the same game |
 | `demo-still.png` | Static alternative to the animation, after 1. e4 e5 2. Nf3 |
 | `time-settings.png` | The new-game dialog with presets and custom clock entry |
 | `compact.png` | The text fallback in an 80-column × 24-row terminal layout |
@@ -20,7 +22,7 @@ Textual widgets. The PNG board layer is composited into the export because SVG
 screenshots do not record Sixel or Kitty graphics. The demonstration uses a
 deterministic clock so its states can be reproduced.
 
-Regenerate every image with:
+With [Stockfish](https://stockfishchess.org/download/) on your PATH, regenerate every image with:
 
 ```sh
 python -m pip install -e ".[docs]"

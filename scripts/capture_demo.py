@@ -10,7 +10,11 @@ from pathlib import Path
 os.environ.pop("NO_COLOR", None)
 os.environ["COLORTERM"] = "truecolor"
 
+from PIL import Image  # noqa: E402
 from terminal_svg import solid_borders  # noqa: E402
+from textual.geometry import Region  # noqa: E402
+from textual.screen import ModalScreen  # noqa: E402
+from textual.widget import Widget  # noqa: E402
 from textual.widgets import Input  # noqa: E402
 
 from chess_line_interface.app import ChessApp  # noqa: E402
@@ -23,6 +27,20 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 def screenshot(app: ChessApp) -> str:
     """Export the current screen as SVG with unbroken borders."""
     return solid_borders(app.export_screenshot())
+
+
+def behind_dialog(app: ChessApp, image: Image.Image, region: Region) -> Image.Image:
+    """Dim the board like the rest of the screen, and cut out the open dialog."""
+    shade = app.screen.styles.background
+    dimmed = Image.blend(
+        image.convert("RGB"), Image.new("RGB", image.size, shade.rgb), shade.a
+    ).convert("RGBA")
+    dialog = app.screen.query_one(".dialog").region.intersection(region)
+    across, down = image.width / region.width, image.height / region.height
+    left, top = (dialog.x - region.x) * across, (dialog.y - region.y) * down
+    hole = (left, top, left + dialog.width * across, top + dialog.height * down)
+    dimmed.paste((0, 0, 0, 0), tuple(round(edge) for edge in hole))
+    return dimmed
 
 
 def native_preview(app: ChessApp, background_svg: str) -> str:
@@ -46,10 +64,13 @@ def native_preview(app: ChessApp, background_svg: str) -> str:
     ]
     cell_width = float(lines[0].get("width")) / app.size.width
     cell_height = float(lines[1].get("y")) - float(lines[0].get("y"))
-    artwork = app.query_one("#board-artwork")
+    artwork = app.main_query("#board-artwork", Widget)
     region = artwork.region
+    image = artwork.image
+    if isinstance(app.screen, ModalScreen):
+        image = behind_dialog(app, image, region)
     data = io.BytesIO()
-    artwork.image.save(data, format="PNG")
+    image.save(data, format="PNG")
     ET.SubElement(
         terminal,
         f"{{{namespace}}}image",
