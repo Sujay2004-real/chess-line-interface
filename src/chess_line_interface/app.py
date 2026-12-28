@@ -12,12 +12,11 @@ from rich.text import Text
 from textual import events, on
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, Horizontal, Vertical
+from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
-from textual.widgets import Button, Footer, Input, OptionList, Static
+from textual.widgets import Button, Footer, Input, Static
 from textual.worker import Worker
 
-from . import __version__
 from .analysis_mode import AnalysisMode
 from .analysis_widgets import AnalysisLines, EvalBar
 from .artwork import Renderer, resolve_renderer
@@ -27,14 +26,15 @@ from .formats import NewGameOptions
 from .game import GameSession
 from .move_validation import parse_move
 from .paths import games_directory
+from .picture import Picture, cell_pixels
 from .screens import (
     ConfirmScreen,
     DrawScreen,
     HelpScreen,
+    HomeScreen,
     LoadScreen,
     NewGameScreen,
     PromotionScreen,
-    ResumeScreen,
     ThemeScreen,
 )
 from .storage import GameStore, load_game
@@ -44,10 +44,14 @@ from .widgets import (
     BoardFrame,
     ChessBoard,
     ClockCard,
+    ClockPicture,
     MoveHistory,
     MoveInput,
-    material_summary,
 )
+
+SIDE_WIDTH = 32  # The least the clocks and score sheet need.
+ROOMY_SIDE_WIDTH = 36  # Fits two clocks with tall digits.
+NARROW = 72  # Below this, they do not fit beside a readable board.
 
 
 class ChessApp(AnalysisMode, App[None]):
@@ -55,6 +59,7 @@ class ChessApp(AnalysisMode, App[None]):
     SUB_TITLE = "Chess at the speed of your terminal"
     CSS_PATH = "app.tcss"
     ENABLE_COMMAND_PALETTE = False
+    ALLOW_SELECT = False  # Dragging the mouse moves pieces.
     BINDINGS = [
         Binding("f1", "help", "Help"),
         Binding("f2", "toggle_clock", "Start / pause"),
@@ -65,8 +70,9 @@ class ChessApp(AnalysisMode, App[None]):
         Binding("f7", "theme", "Theme"),
         Binding("f8", "draw", "Draw"),
         Binding("f10", "analyze", "Analyze"),
+        Binding("f12", "home", "Menu"),
         Binding("ctrl+t", "hint", "Hint"),
-        Binding("ctrl+r", "game_review", "Game review"),
+        Binding("ctrl+r", "game_review", "Game review", show=False),
         Binding("ctrl+s", "save", "Save"),
         Binding("ctrl+o", "load", "Load", show=False),
         Binding("ctrl+e", "export", "Export", show=False),
@@ -74,7 +80,7 @@ class ChessApp(AnalysisMode, App[None]):
         Binding("ctrl+right", "step(1)", "Next", show=False, priority=True),
         Binding("ctrl+home", "first", "First", show=False, priority=True),
         Binding("ctrl+end", "live", "Live", show=False, priority=True),
-        Binding("ctrl+q", "quit", "Save & quit", priority=True),
+        Binding("ctrl+q", "quit", "Quit", priority=True),
     ]
 
     def __init__(
@@ -125,47 +131,30 @@ class ChessApp(AnalysisMode, App[None]):
         return self.game.board_at(self.review_ply, line=self.line)
 
     def compose(self) -> ComposeResult:
-        with Horizontal(id="masthead"):
-            yield Static(self._brand_text(), id="brand")
-            yield Static(f"LOCAL TWO-PLAYER  /  v{__version__}", id="edition")
-            yield Button("Show moves", id="history-button", classes="masthead-button", compact=True)
-            yield Button(
-                "Game review", id="game-review-button", classes="masthead-button", compact=True
-            )
-            yield Button("Analyze", id="analyze-button", classes="masthead-button", compact=True)
-            yield Button(
-                "Back to live game", id="live-button", classes="masthead-button", compact=True
-            )
-        with Horizontal(id="toolbar"):
-            yield Button("New game", id="new-button")
-            yield Button("Start", variant="primary", id="clock-button")
-            yield Button("Review", id="review-button")
-            yield Button("Flip", id="flip-button")
-            yield Button("Save", id="save-button")
-            yield Button("Load", id="load-button")
-            yield Button("Theme", id="theme-button")
-            yield Button("Draw", id="draw-button")
-            yield Button("Help", id="help-button")
-        with Container(id="workspace"):
+        with Horizontal(id="workspace"):
             with Vertical(id="play-panel"):
-                yield Static("Ready · F2 to start", id="board-caption")
                 with BoardFrame(id="board-frame"):
                     yield EvalBar(id="eval-bar")
                     yield ChessBoard(id="board", renderer=self.renderer, palette=self.palette)
-                yield Static("", id="board-detail")
-                yield Static("", id="material")
-            with Vertical(id="clock-panel"):
-                yield ClockCard(chess.BLACK, id="black-clock")
-                yield ClockCard(chess.WHITE, id="white-clock")
-            with Vertical(id="score-panel"):
-                yield Static("Move history", id="score-title")
+            with Vertical(id="side-panel"):
+                yield ClockPicture(self.renderer, self.palette, id="clock-picture")
+                with Horizontal(id="clock-panel"):
+                    yield ClockCard(chess.BLACK, id="black-clock")
+                    yield ClockCard(chess.WHITE, id="white-clock")
+                yield Static("", id="score-title")
                 yield AnalysisLines(id="analysis-lines")
-                yield MoveHistory(id="score-sheet")
-        yield Static("Select a time format, then make your move.", id="activity", markup=False)
-        yield MoveInput(
-            placeholder="Your move: e4, Nf3, O-O...   /help for commands", id="move-input"
-        )
-        yield Footer()
+                yield MoveHistory(id="score-sheet", palette=self.palette)
+                yield Static("Ready · F2 to start", id="board-caption")
+                yield Static("", id="activity", markup=False)
+                with Horizontal(id="controls"):
+                    yield Button("Start", id="clock-button", compact=True)
+                    yield Button("Review", id="review-button", compact=True)
+                    yield Button("Draw", id="draw-button", compact=True)
+                    yield Button("Analyze", id="analyze-button", compact=True)
+                    yield Button("Game review", id="game-review-button", compact=True)
+                    yield Button("Menu", id="menu-button", compact=True)
+                yield MoveInput(placeholder="Your move: e4, Nf3, O-O", id="move-input")
+        yield Footer(show_command_palette=False)
 
     def on_mount(self) -> None:
         self._game_screen = self.screen
@@ -175,7 +164,7 @@ class ChessApp(AnalysisMode, App[None]):
         self.set_interval(5, self._periodic_save)
         self.main_query("#move-input", Input).focus()
         if self.show_setup:
-            self.call_after_refresh(self._offer_resume)
+            self.call_after_refresh(self.action_home)
         elif self.game.result:
             self.say(f"{self.game.result.score} / {self.game.result.reason}. F3 to review.")
         elif self.game.computer is not None and self.stockfish is None:
@@ -184,7 +173,7 @@ class ChessApp(AnalysisMode, App[None]):
             if self.game.computer:
                 self.say("Stockfish plays automatically on its turn.")
             else:
-                self.say(f"{self.game.side_to_move} to move. Type a move or select a piece.")
+                self.say("Type a move, or click a piece.")
         elif self.game.clock.started and not self.game.clock.running and not self.game.result:
             self.say("Game restored. Press F2 to resume; review it with F3.")
         else:
@@ -197,6 +186,8 @@ class ChessApp(AnalysisMode, App[None]):
         return self._game_screen.query_one(selector, widget_type)
 
     def on_resize(self, event: events.Resize) -> None:
+        for picture in self.screen.query(Picture):
+            picture.forget()  # The terminal may have cleared or moved it.
         if self._game_screen and self._running:
             # App updates its cached size after dispatching the subclass handler.
             self.call_after_refresh(self._apply_size)
@@ -209,6 +200,7 @@ class ChessApp(AnalysisMode, App[None]):
             "toggle_clock",
             "review",
             "new_game",
+            "home",
             "flip",
             "toggle_pieces",
             "save",
@@ -226,13 +218,30 @@ class ChessApp(AnalysisMode, App[None]):
         return True
 
     def _apply_size(self) -> None:
-        assert self._game_screen is not None
-        self._game_screen.set_class(self.size.width < 100, "narrow-screen")
-        self._game_screen.set_class(
-            self.size.width < 100 or self.size.height < 38, "compact-screen"
-        )
-        self._game_screen.set_class(self.size.height < 30, "short-screen")
-        self._game_screen.set_class(self.size.width < 72, "tiny-screen")
+        """Give the board all the height, and the side panel the width that is left."""
+        screen = self._game_screen
+        assert screen is not None
+        width, height = self.size
+        narrow = width < NARROW
+        screen.set_class(narrow, "narrow-screen")
+        screen.set_class(height < 30, "short-screen")
+        timed = self.game.control.timed and self.game.clock.can_pause
+        clock_picture = self.main_query("#clock-picture", ClockPicture)
+        clock_picture.display = timed and not narrow and height >= 40 and self.renderer != "blocks"
+        panel = self.main_query("#play-panel", Vertical)
+        if narrow:
+            panel.styles.width = "100%"
+        else:
+            rows = height - (1 if height < 30 else 3)
+            cell_width, cell_height = cell_pixels()
+            wanted = round(rows * cell_height / cell_width)
+            if self.renderer == "blocks":
+                wanted = 8 * round((rows - 2) // 8 * cell_height / cell_width) + 6
+            if self.main_query("#eval-bar", EvalBar).display:
+                wanted += EvalBar.WIDTH
+            side = ROOMY_SIDE_WIDTH if width >= 110 else SIDE_WIDTH
+            panel.styles.width = min(wanted, width - side - (3 if height < 30 else 4))
+        self.main_query("#board-frame", BoardFrame).fit()
 
     def say(self, message: str, *, error: bool = False) -> None:
         if self._game_screen:
@@ -240,21 +249,24 @@ class ChessApp(AnalysisMode, App[None]):
             activity.set_class(error, "activity-error")
             activity.update(Text(message))
 
-    def _brand_text(self) -> Text:
-        return Text.assemble(
-            ("CLI", f"bold {self.palette.accent}"),
-            ("  /  CHESS LINE INTERFACE", f"bold {self.palette.foreground}"),
-        )
-
     def apply_color_theme(self, name: str) -> None:
         """Update colors without changing the game, review position, or selected piece."""
         self.palette = get_color_theme(name)
         self.theme = self.palette.id
         if self._game_screen and self._running:
-            self.main_query("#brand", Static).update(self._brand_text())
             self.main_query("#board", ChessBoard).set_palette(self.palette)
-            self.main_query("#material", Static).update(
-                material_summary(self.display_board, palette=self.palette)
+            self.main_query("#score-sheet", MoveHistory).set_palette(self.palette)
+            self.main_query("#clock-picture", ClockPicture).set_palette(self.palette)
+            self._refresh_captures()
+            self.refresh_status()
+
+    def _refresh_captures(self) -> None:
+        for color in ("white", "black"):
+            self.main_query(f"#{color}-clock", ClockCard).update_captures(
+                self.game.root_board(),
+                self.display_board,
+                ascii_pieces=self.ascii_pieces,
+                palette=self.palette,
             )
 
     def _tick(self) -> None:
@@ -353,6 +365,7 @@ class ChessApp(AnalysisMode, App[None]):
             self.main_query(f"#{color}-clock", ClockCard).update_clock(
                 self.game, studying=self.studying
             )
+        self.main_query("#clock-picture", ClockPicture).update_clock(self.game)
         clock = self.game.clock
         claims = self.game.draw_claims()
         if self.line != "main":
@@ -400,41 +413,28 @@ class ChessApp(AnalysisMode, App[None]):
         button = self.main_query("#clock-button", Button)
         button.label = "Pause" if clock.running else ("Resume" if clock.started else "Start")
         button.disabled = self.game.result is not None or (clock.running and not clock.can_pause)
-        self.main_query("#review-button", Button).label = (
-            "Live board" if self.studying else "Review"
-        )
+        self.main_query("#review-button", Button).label = "Back" if self.studying else "Review"
+        self.main_query("#menu-button", Button).display = not self.studying
+        button.display = not self.studying and self.game.result is None
         draw_button = self.main_query("#draw-button", Button)
         draw_button.label = (
             "Claim" if claims else ("Reply" if self.game.draw_offer is not None else "Draw")
         )
-        draw_button.disabled = self.studying or self.game.result is not None
+        draw_button.display = not self.studying and self.game.result is None
         draw_button.set_class(bool(claims), "draw-available")
 
     def refresh_game(self) -> None:
-        computer = self.game.computer
-        self.main_query("#edition", Static).update(
-            f"{'PLAYER VS STOCKFISH' if computer else 'LOCAL TWO-PLAYER'}  /  v{__version__}"
-        )
         board = self.display_board
         self.main_query("#board", ChessBoard).set_position(
             board, flipped=self.flipped, ascii_pieces=self.ascii_pieces
         )
-        detail = (
-            f"{self.game.format_label}  ·  {'Black' if self.flipped else 'White'} at bottom"
-            f"  ·  {self.game.control.name}"
-        )
-        if self.studying:
-            detail = f"{self.line}  ·  Ctrl+Left/Right to step  ·  "
-            detail += "play a move to explore" if self.analyzing else "/branch name to explore"
-        self.main_query("#board-detail", Static).update(Text(detail))
-        self.main_query("#material", Static).update(material_summary(board, palette=self.palette))
+        self._refresh_captures()
         self.main_query("#score-title", Static).update(
             Text(self._history_title() if self.line == "main" else f"Line · {self.line}")
         )
         self.main_query("#score-sheet", MoveHistory).update_line(
             self.game, self.line, self.review_ply, self._review_marks()
         )
-        self.main_query("#live-button", Button).display = self.studying
         self._sync_analysis()
         self.refresh_status()
 
@@ -560,39 +560,20 @@ class ChessApp(AnalysisMode, App[None]):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         actions = {
-            "new-button": self.action_new_game,
             "clock-button": self.action_toggle_clock,
             "review-button": self.action_review,
-            "live-button": self.action_live,
-            "history-button": self.toggle_history,
             "analyze-button": self.action_analyze,
             "game-review-button": self.action_game_review,
-            "flip-button": self.action_flip,
-            "save-button": self.action_save,
-            "load-button": self.action_load,
-            "help-button": self.action_help,
-            "theme-button": self.action_theme,
+            "menu-button": self.action_home,
             "draw-button": self.action_draw,
         }
         action = actions.get(event.button.id)
         if action:
             action()
 
-    def _show_history(self, show: bool) -> None:
-        assert self._game_screen is not None
-        self._game_screen.set_class(show, "history-open")
-        self.main_query("#history-button", Button).label = "Hide moves" if show else "Show moves"
-
-    def toggle_history(self) -> None:
-        assert self._game_screen is not None
-        show = not self._game_screen.has_class("history-open")
-        self._show_history(show)
-        if show and self.game.line_moves(self.line):
-            self.main_query("#score-sheet", MoveHistory).focus()
-
-    @on(OptionList.OptionSelected, "#score-sheet")
-    def choose_history_move(self, event: OptionList.OptionSelected) -> None:
-        self._enter_review(event.option_index + 1)
+    @on(MoveHistory.MoveChosen)
+    def choose_history_move(self, event: MoveHistory.MoveChosen) -> None:
+        self._enter_review(event.ply)
 
     def run_command(self, text: str) -> None:
         command, _, argument = text.partition(" ")
@@ -618,6 +599,8 @@ class ChessApp(AnalysisMode, App[None]):
                 )
             else:
                 self.action_new_game()
+        elif command in {"menu", "home"}:
+            self.action_home()
         elif command in {"help", "?"}:
             self.action_help()
         elif command == "flip":
@@ -756,20 +739,27 @@ class ChessApp(AnalysisMode, App[None]):
             self._new_game,
         )
 
-    def _offer_resume(self) -> None:
-        """Offer the interrupted game first, then fall through to a new one."""
-        unfinished = self.store.unfinished()
-        if unfinished is None:
-            self.action_new_game()
-            return
+    def action_home(self) -> None:
+        """Open the menu. At launch it also offers the game that was interrupted."""
+        playing = self._has_progress and self.game.result is None
+        unfinished = None if self._has_progress else self.store.unfinished()
 
-        def choose(path: Path | None) -> None:
-            if path is None:
-                self.action_new_game()
-            else:
-                self._load_game(path)
+        def choose(choice: str | None) -> None:
+            actions = {
+                "resume": lambda: self._load_game(unfinished[0] if unfinished else None),
+                "new": self.action_new_game,
+                "load": self.action_load,
+                "theme": self.action_theme,
+                "help": self.action_help,
+                "quit": self.action_quit,
+            }
+            if choice in actions:
+                actions[choice]()
 
-        self.push_screen(ResumeScreen(*unfinished), choose)
+        self.push_screen(
+            HomeScreen(self.renderer, self.palette, playing=playing, unfinished=unfinished),
+            choose,
+        )
 
     def _new_game(self, selection: NewGameOptions | None) -> None:
         if selection is None:
@@ -796,9 +786,9 @@ class ChessApp(AnalysisMode, App[None]):
         if game.computer is not None:
             self.flipped = game.computer.side == chess.WHITE
         self.line, self.review_ply = "main", None
-        self._show_history(False)
         self._shown_result = None
         self.game.start()
+        self._apply_size()
         self.refresh_game()
         self.say(f"{self.game.format_label}. {self.game.control.description}")
         self.main_query("#move-input", Input).focus()
@@ -833,7 +823,6 @@ class ChessApp(AnalysisMode, App[None]):
             self.review_ply = ply
         elif self.review_ply is None:
             self.review_ply = len(self.game.line_moves(self.line))
-        self._show_history(True)
         self.say(
             "Clocks paused. Ctrl+Left/Right to step."
             if self.game.clock.can_pause
@@ -860,7 +849,6 @@ class ChessApp(AnalysisMode, App[None]):
 
     def action_live(self) -> None:
         if self.studying:
-            self._show_history(False)
             self.main_query("#move-input", Input).focus()
         self.line, self.review_ply = "main", None
         self.analyzing = False
@@ -1004,7 +992,7 @@ class ChessApp(AnalysisMode, App[None]):
                 self.flipped = game.computer.side == chess.WHITE
             self._shown_result = game.result
             self.line, self.review_ply = "main", None
-            self._show_history(False)
+            self._apply_size()
             self.refresh_game()
             self.say(
                 f"Loaded {path.name}. "

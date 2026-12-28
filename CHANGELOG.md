@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **A wooden board.** Carved pieces on maple and walnut, in a frame with an inlaid line,
+  drawn at your screen's full resolution and as large as the window allows.
+- **Pieces move.** They slide to their squares in terminals with Sixel graphics, which
+  include the companion terminal. You can also drag a piece to its square.
+- **A home screen.** Resume, start, or load a game, choose a theme, or open the help.
+  F12 or `/menu` opens it at any time.
+- **Clocks and score sheet.** A twin chess clock with moving hands, large digits, the
+  pieces each player has taken, and a paper score sheet where you can click any move.
+- **Livelier analysis.** The evaluation bar glides to each new evaluation, an arrow shows
+  the best move, and the game review draws White's chances over the whole game.
+
+### Improved
+
+- Every theme has the same wooden board and carved pieces. The colors around it change.
+- Only the squares that change are redrawn, instead of the whole board. Moving the mouse,
+  clicking, and dragging no longer make the board and the clocks flicker.
+- The board for terminals without graphics shows more detail, and the clocks have
+  large digits there too.
+
+### Changed
+
+- Walnut is the default theme. A theme you chose earlier is kept; press F7 to change it.
+- The toolbar is gone. Its actions are in the menu, the function keys, and the buttons
+  beside the board.
+
 ## 0.3.0 — 2026-12-28
 
 ### New

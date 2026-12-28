@@ -32,6 +32,11 @@ def test_partial_block_fills_from_the_bottom():
     assert path.get("d") == "M0.00 7.60H12.00V25.90H0.00Z"
 
 
+def test_quarter_blocks_become_shapes():
+    path = ET.fromstring(solid_borders(svg("▗"))).find(f".//{{{SVG}}}path")
+    assert path.get("d") == "M6.00 13.70H12.00V25.90H6.00Z"
+
+
 def test_plain_text_is_untouched():
     text = ET.fromstring(solid_borders(svg("Move history"))).find(f".//{{{SVG}}}text")
     assert text.text == "Move history" and text.get("x") == "0"

@@ -10,19 +10,21 @@ Its direct runtime dependencies are:
 - [Textual](https://github.com/Textualize/textual), by Will McGugan and contributors:
   MIT. Supplies the terminal interface and headless interaction testing.
 - [Pillow](https://github.com/python-pillow/Pillow): MIT-CMU. Loads and scales
-  the transparent PNG pieces and composites board artwork.
+  the transparent PNG pieces and draws the board.
 - [textual-image](https://github.com/lnqs/textual-image): LGPL-3.0-or-later.
   Displays the board using Sixel or Kitty terminal graphics.
 
-Bundled piece artwork:
+Bundled artwork and lettering:
 
-- The **Cburnett / Wikipedia chess set**, by **Colin M. L. Burnett**, downloaded
-  as PNGs from [chessboard.js](https://github.com/oakmac/chessboardjs/tree/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia).
-  Used under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
-  The original PNGs are unchanged. Runtime and documentation renderings trim
-  transparent margins, resize the artwork, and composite it onto board colors;
-  these artwork adaptations retain that license. See the
-  [asset attribution and source records](src/chess_line_interface/assets/pieces/README.md).
+- The **Cburnett chess set**, by **Colin M. L. Burnett**, from the vector drawings in
+  python-chess. Used under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+  `scripts/build_board_art.py` renders them as PNGs, shaped, stained, and
+  lit as wood. The app scales the pieces and draws
+  them on the board. These artwork adaptations retain that license. See the
+  [asset attribution](src/chess_line_interface/assets/pieces/README.md).
+- **Spectral SemiBold**, by Production Type, under the
+  [SIL Open Font License 1.1](src/chess_line_interface/assets/fonts/OFL.txt). Used for the
+  board coordinates, clock numerals, and title. It was converted from WOFF to TrueType.
 
 Dependencies retain their own notices and licenses in their installed packages.
 No chess engine binaries or online chess services are included in this release.

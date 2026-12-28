@@ -3,107 +3,74 @@ Screen {
     color: $foreground;
     layout: vertical;
 }
-#masthead {
-    height: 1;
-    padding: 0 3;
-    background: $surface;
-    align-vertical: middle;
-}
-#brand { width: 1fr; height: 1; }
-#edition { width: auto; height: 1; color: $cli-muted; text-align: right; }
-#masthead .masthead-button {
-    height: 1;
-    min-width: 0;
-    margin-left: 1;
-    background: $cli-button;
-    color: $foreground;
-}
-#masthead .masthead-button:hover, #masthead .masthead-button:focus {
-    background: $cli-button-hover;
-    color: $accent;
-}
-#history-button, #analyze-button, #game-review-button { display: none; }
-#analyze-button.available, #game-review-button.available { display: block; }
-#toolbar { height: 3; padding: 0 3; background: $surface; }
-#toolbar Button {
-    min-width: 7;
-    width: auto;
-    margin-right: 1;
-    padding: 0 1;
-    background: $cli-button;
-    color: $foreground;
-    border: tall $cli-button;
-}
-#toolbar Button:hover { background: $cli-button-hover; border: tall $cli-button-hover; }
-#toolbar Button:focus { border: tall $accent; }
-Button.-primary { background: $accent; color: $cli-on-accent; border: tall $accent; }
-#toolbar #clock-button { background: $accent; color: $cli-on-accent; border: tall $accent; }
-#toolbar #draw-button.draw-available { background: $accent; color: $cli-on-accent; border: tall $accent; }
-#workspace {
-    height: 1fr;
-    padding: 0 3;
-    layout: grid;
-    grid-size: 2 2;
-    grid-columns: 1fr 35;
-    grid-rows: 18 1fr;
-    grid-gutter: 0 2;
-}
-#play-panel { width: 1fr; height: 1fr; row-span: 2; align-horizontal: center; }
-#board-caption { height: 1; width: 100%; color: $accent; text-style: bold; text-align: center; }
-#board-frame { height: 1fr; width: 100%; layout: horizontal; align-horizontal: center; }
+#workspace { height: 1fr; width: 100%; padding: 1 1 1 1; align-horizontal: center; }
+#play-panel { height: 100%; }
+#board-frame { height: 100%; width: 100%; layout: horizontal; align: center top; }
 EvalBar { width: 7; color: $foreground; }
 ChessBoard { width: auto; height: auto; }
-ChessBoard:focus { background: $panel; }
-#board-detail { height: 1; width: 100%; text-align: center; color: $cli-muted; }
-#material { height: 1; width: 100%; text-align: center; }
-#clock-panel { height: 1fr; }
-ClockCard { height: 8; padding: 0 1; margin-bottom: 1; border: round $cli-border; background: $panel; }
-ClockCard.active-clock { border: round $accent; background: $cli-active-panel; }
+Picture { width: 100%; height: 100%; }
+#side-panel { width: 1fr; max-width: 48; height: 100%; margin-left: 2; }
+#clock-picture { height: 9; margin-bottom: 1; }
+#clock-panel { height: auto; }
+ClockCard { width: 1fr; height: auto; color: $cli-muted; }
+#white-clock Static { text-align: right; }
+.clock-digits { height: 1; }
+ClockCard.tall-digits .clock-digits { height: 3; }
 .clock-label { height: 1; color: $foreground; text-style: bold; }
-.clock-digits { height: 3; width: 100%; color: $foreground; display: none; }
-.clock-text { height: 3; content-align: left middle; text-style: bold; color: $foreground; }
-.clock-note { height: 1; color: $cli-muted; }
-ClockCard.show-digits .clock-digits { display: block; }
-ClockCard.show-digits .clock-text { display: none; }
-ClockCard.active-clock .clock-label { color: $accent; }
-ClockCard.low-time .clock-digits, ClockCard.low-time .clock-text { color: $error; }
-#score-panel { height: 1fr; min-height: 3; border-top: solid $cli-border; padding-top: 0; }
-#score-title { height: 1; color: $cli-muted; text-style: bold; }
-#analysis-lines { height: 5; text-wrap: nowrap; text-overflow: ellipsis; color: $foreground; border-bottom: solid $cli-border; }
-#score-sheet { height: 1fr; scrollbar-size: 1 1; }
-#activity { height: 1; padding: 0 3; content-align-vertical: middle; color: $cli-muted; }
+ClockCard Static { text-wrap: nowrap; text-overflow: ellipsis; }
+.clock-captures { height: 1; }
+.clock-note { height: 1; }
+ClockCard.active-clock .clock-digits, ClockCard.active-clock .clock-label { color: $accent; }
+ClockCard.low-time .clock-digits { color: $error; }
+#score-title { height: 1; color: $cli-muted; }
+#analysis-lines { height: 5; color: $foreground; }
+#score-sheet { height: 1fr; overflow-x: hidden; min-height: 3; scrollbar-size: 0 0; }
+#board-caption { height: auto; max-height: 2; margin-top: 1; color: $accent; text-style: bold; }
+#activity { height: auto; min-height: 2; max-height: 4; color: $cli-muted; }
 #activity.activity-error { color: $error; }
-#move-input { margin: 0 3; height: 3; border: tall $cli-border; background: $panel; }
-#move-input:focus { border: tall $accent; }
-Footer { height: 1; background: $surface; color: $cli-muted; }
-.narrow-screen #masthead { padding: 0 1; }
-.narrow-screen #edition, .narrow-screen #game-review-button.available { display: none; }
-.narrow-screen #toolbar { padding: 0 1; }
-.narrow-screen #toolbar Button { margin-right: 0; min-width: 6; padding: 0; }
-.narrow-screen #workspace { padding: 0 1; }
-.narrow-screen #move-input { margin: 0 1; }
-.narrow-screen #activity { padding: 0 1; }
-.compact-screen #edition { display: none; }
-.compact-screen #history-button { display: block; }
-.compact-screen #workspace { layout: horizontal; }
-.compact-screen #clock-panel { dock: top; layout: horizontal; height: 1; }
-.compact-screen ClockCard {
-    layout: horizontal;
-    width: 1fr;
+#controls { height: 1; margin-bottom: 1; }
+#controls Button, #controls Button:hover, #controls Button:focus { border: none; }
+#controls Button {
     height: 1;
-    border: none;
-    margin: 0;
+    min-width: 0;
+    width: auto;
+    margin-right: 1;
+    background: $cli-button;
+    color: $foreground;
 }
-.compact-screen ClockCard.active-clock { border: none; }
-.compact-screen ClockCard .clock-digits, .compact-screen ClockCard .clock-note { display: none; }
-.compact-screen ClockCard .clock-label { width: 1fr; }
-.compact-screen ClockCard .clock-text { display: block; width: auto; height: 1; margin-left: 1; }
-.compact-screen #score-panel { display: none; width: 34%; max-width: 35; margin-left: 1; }
-.compact-screen.history-open #score-panel { display: block; }
-.short-screen #toolbar { display: none; }
+#controls Button:hover { background: $cli-button-hover; }
+#controls Button:focus, #controls #draw-button.draw-available {
+    background: $accent;
+    color: $cli-on-accent;
+}
+#move-input { height: 3; padding: 0 1; border: tall $cli-border; background: $panel; }
+#move-input:focus { border: tall $accent; }
+Footer { height: 1; background: $background; color: $cli-muted; }
+.short-screen #workspace { padding: 0 1; }
+.short-screen #side-panel { margin-left: 1; }
+.short-screen #board-caption { margin-top: 0; max-height: 1; }
+.short-screen #activity { height: 2; }
+.short-screen #controls { margin-bottom: 0; }
 .short-screen #move-input { height: 1; border: none; padding: 0 1; }
-.short-screen #board-detail, .compact-screen #material { display: none; }
-.tiny-screen #load-button, .tiny-screen #help-button { display: none; }
+.short-screen .clock-note { display: none; }
+.narrow-screen #workspace { layout: vertical; padding: 0 1; }
+.narrow-screen #play-panel { height: 1fr; }
+.narrow-screen #side-panel { width: 100%; max-width: 100%; height: auto; margin-left: 0; }
+.narrow-screen ClockCard { layout: horizontal; height: 1; }
+.narrow-screen ClockCard .clock-digits { display: none; }
+.narrow-screen ClockCard .clock-label { width: auto; max-width: 1fr; }
+.narrow-screen ClockCard .clock-captures { width: 1fr; margin-left: 1; }
+.narrow-screen #white-clock Static { text-align: left; }
+.narrow-screen ClockCard.low-time .clock-label { color: $error; }
+.narrow-screen .clock-note, .narrow-screen #score-title, .narrow-screen #score-sheet { display: none; }
+.narrow-screen #controls { margin-bottom: 0; }
+.narrow-screen #move-input { height: 1; border: none; }
+.narrow-screen #board-caption { margin-top: 0; max-height: 1; }
+.narrow-screen #activity { height: 1; min-height: 1; }
+Button { background: $cli-button; color: $foreground; border: tall $cli-button; }
+Button:hover { background: $cli-button-hover; border: tall $cli-button-hover; }
+Button:focus { border: tall $accent; }
+Button.-primary { background: $accent; color: $cli-on-accent; border: tall $accent; }
 ModalScreen { align: center middle; background: $background 85%; }
 .dialog {
     width: 74;
@@ -114,6 +81,10 @@ ModalScreen { align: center middle; background: $background 85%; }
     background: $panel;
     border: round $cli-border;
 }
+#home-dialog { width: 72; }
+#home-picture { height: 13; margin-bottom: 1; }
+#home-menu { height: auto; max-height: 8; background: $panel; border: none; padding: 0; }
+#review-graph { height: 7; margin: 1 0; }
 .dialog-eyebrow { color: $accent; text-style: bold; height: 1; }
 .dialog-title { color: $foreground; text-style: bold; height: auto; margin-bottom: 1; }
 .dialog Label { height: 1; color: $foreground; }

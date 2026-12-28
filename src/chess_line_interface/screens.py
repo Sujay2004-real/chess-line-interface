@@ -25,10 +25,13 @@ from textual.widgets import (
 )
 from textual.widgets.option_list import Option
 
+from . import __version__
+from .artwork import title_picture
 from .draw_rules import DrawAction
 from .engine import DIFFICULTIES, MISSING_ENGINE, ComputerOpponent
 from .formats import FORMATS, NewGameOptions, create_board, validate_position
 from .game import GameSession
+from .picture import Picture, cell_pixels
 from .themes import THEMES, ColorTheme, get_color_theme
 from .time_controls import PRESETS, ClockMode, TimeControl, parse_control
 
@@ -37,7 +40,8 @@ HELP = """
 
 Type **e4**, **Nf3**, **O-O**, or **e2e4**, then press Enter. Promotions include the
 piece: **e8=Q** or **e7e8n**. You can also click a piece and its destination, or
-focus the board with Tab and use arrow keys and Enter/Space.
+focus the board with Tab and use arrow keys and Enter/Space. Dragging a piece to
+its square also works.
 
 ## Play and clocks
 
@@ -49,7 +53,8 @@ focus the board with Tab and use arrow keys and Enter/Space.
   highlighted rook. The king finishes on g/c and the rook on f/d.
   Coordinate castling uses king-to-rook input, such as **e1h1**.
 * **F2** starts, pauses, or resumes. **F4** opens a new game.
-* **F5** flips the board. **F6** switches between PNG pieces and ASCII letters.
+* **F5** flips the board. **F6** switches between pictures and ASCII letters.
+* **F12** or **/menu** opens the menu: new game, saves, theme, help, and quit.
 * **F7** or **/theme** opens the color picker. Browse to preview, Enter to keep,
   or Escape to cancel. **/theme midnight** selects a theme directly.
   Themes recolor the board and interface and are remembered for the next launch.
@@ -74,16 +79,15 @@ focus the board with Tab and use arrow keys and Enter/Space.
 
 ## A little room to think
 
-* Click a move in **Move history**, or use Tab to focus the list, Up/Down to
-  choose a move, and Enter to jump to it. On compact terminals, **Show moves**
-  opens the list without pausing play.
+* Click a move on the score sheet, or use Tab to focus it, the arrow keys to
+  choose a move, and Enter to jump to it.
 * **F3** or **/review** opens replay. **Ctrl+Left/Right** steps one half-move.
 * **/goto 8** visits the position after eight half-moves (four full moves).
 * **/branch sacrifice** keeps that position as a named, untimed variation.
   Play moves normally to explore it. Your actual game stays saved as **main**.
 * **/lines** lists variations. **/switch sacrifice** opens one. **/undo** removes
   the last move of a variation.
-* Choose **Back to live game**, press **F3**, or type **/live** to leave replay.
+* Choose **Back to game**, press **F3**, or type **/live** to leave replay.
   Resume with **F2** when you are ready.
 
 ## Analyze and review with Stockfish
@@ -91,7 +95,7 @@ focus the board with Tab and use arrow keys and Enter/Space.
 These use the same optional Stockfish as computer play and work in both formats.
 
 * **F10** or **/analyze** turns on analysis. The bar shows who is better, the
-  board highlights the best move, and the side panel lists the top three lines.
+  arrow on the board is the best move, and the side panel lists the top three lines.
   Play any move to explore it; your actual game stays unchanged.
 * **Ctrl+T** or **/hint** suggests a piece to move. Press it again for the move.
 * **Ctrl+R** or **/review game** checks every move and lists inaccuracies (**?!**),
@@ -353,8 +357,8 @@ class ThemeScreen(ModalScreen[str | None]):
 
     def _option_prompt(self, theme: ColorTheme) -> Text:
         prompt = Text()
-        prompt.append("  ", Style(bgcolor=theme.light_square))
-        prompt.append("  ", Style(bgcolor=theme.dark_square))
+        prompt.append("  ", Style(bgcolor=theme.background))
+        prompt.append("  ", Style(bgcolor=theme.accent))
         prompt.append(f"  {theme.label}", style="bold")
         prompt.append(" / dark" if theme.dark else " / light")
         if theme.id == self.original:
@@ -590,52 +594,100 @@ class ConfirmScreen(ModalScreen[bool]):
         self.dismiss(False)
 
 
-class ResumeScreen(ModalScreen[Path | None]):
-    BINDINGS = [("escape", "new_game", "New game")]
+class HomeScreen(ModalScreen[str | None]):
+    """The menu, shown at launch and whenever the player opens it. Returns the choice's name."""
 
-    def __init__(self, path: Path, game: GameSession) -> None:
+    BINDINGS = [("escape,f12", "close", "Close")]
+
+    def __init__(
+        self,
+        renderer: str,
+        palette: ColorTheme,
+        *,
+        playing: bool = False,
+        unfinished: tuple[Path, GameSession] | None = None,
+    ) -> None:
         super().__init__()
-        self.path, self.game = path, game
+        self.renderer, self.palette = renderer, palette
+        self.playing, self.unfinished = playing, unfinished
 
     def _summary(self) -> str:
-        game = self.game
+        assert self.unfinished is not None
+        path, game = self.unfinished
         names = f"{game.players[True]} vs {game.players[False]}"
         lines = [f"{names}  ·  {game.format_label}  ·  {game.control.name}"]
         progress = f"{len(game.moves)} half-moves played, {game.side_to_move} to move"
         if game.control.timed:
             progress += f"  ·  White {game.clock_text(True)}, Black {game.clock_text(False)}"
         lines.append(progress)
+        if game.clock.running:
+            lines.append("The correspondence deadline is still running.")
+            return "\n".join(lines)
         try:
-            saved = datetime.fromtimestamp(self.path.stat().st_mtime)
-            lines.append(f"Last saved {saved:%Y-%m-%d %H:%M}")
+            saved = datetime.fromtimestamp(path.stat().st_mtime)
+            lines.append(f"Last saved {saved:%Y-%m-%d %H:%M}. It opens paused.")
         except OSError:
             pass
         return "\n".join(lines)
 
+    def _options(self) -> list[Option]:
+        rows = [
+            ("new", "New game", "Two players, or against Stockfish"),
+            ("load", "Load a game", "Your saves, archives, and PGN files"),
+            ("theme", "Theme", self.palette.label),
+            ("help", "Help", "Moves, clocks, and commands"),
+            ("quit", "Quit", "Your game is saved"),
+        ]
+        if self.playing:
+            rows.insert(0, ("back", "Back to the game", ""))
+        elif self.unfinished is not None:
+            rows.insert(0, ("resume", "Resume game", "Continue where you stopped"))
+        options = []
+        for name, label, note in rows:
+            text = Text(f" {label:<20}", style="bold", no_wrap=True)
+            text.append(note, Style(bold=False, dim=True))
+            options.append(Option(text, id=name))
+        return options
+
     def compose(self) -> ComposeResult:
-        with Vertical(classes="dialog", id="resume-dialog"):
-            yield Static("PICK UP WHERE YOU LEFT OFF", classes="dialog-eyebrow")
-            yield Static("You have an unfinished game.", classes="dialog-title")
-            yield Static(self._summary(), id="resume-summary", markup=False)
+        with Vertical(classes="dialog", id="home-dialog"):
+            yield Picture(self.renderer, id="home-picture")
+            yield Static("CHESS LINE INTERFACE", classes="dialog-eyebrow", id="home-title")
+            if self.unfinished is not None:
+                yield Static("You have an unfinished game.", classes="dialog-title")
+                yield Static(self._summary(), id="resume-summary", markup=False)
+            yield OptionList(*self._options(), id="home-menu")
             yield Static(
-                "The correspondence deadline is still running."
-                if self.game.clock.running
-                else "It opens paused. If you start a new game, this one stays under Load.",
-                classes="form-hint",
+                f"Version {__version__}  ·  Up/Down and Enter, or click", classes="form-hint"
             )
-            with Horizontal(classes="dialog-buttons"):
-                yield Button("Resume game", variant="primary", id="resume-game")
-                yield Button("New game", id="resume-new")
 
     def on_mount(self) -> None:
-        self.query_one("#resume-game", Button).focus()
+        menu = self.query_one("#home-menu", OptionList)
+        menu.highlighted = 0
+        menu.focus()
 
-    @on(Button.Pressed, "#resume-game")
-    def resume(self) -> None:
-        self.dismiss(self.path)
+    def on_resize(self) -> None:
+        # The title is lettering in the picture, which color blocks are too coarse to show.
+        images = self.renderer != "blocks"
+        room = self.app.size.height >= 34
+        picture = self.query_one("#home-picture", Picture)
+        picture.display = room
+        self.query_one("#home-title").display = not (room and images)
+        self.call_after_refresh(self._draw)
 
-    @on(Button.Pressed, "#resume-new")
-    def action_new_game(self) -> None:
+    def _draw(self) -> None:
+        picture = self.query_one("#home-picture", Picture)
+        width, height = cell_pixels()
+        size = picture.size.width * width, picture.size.height * height
+        if picture.display and all(size) and (picture.image is None or picture.image.size != size):
+            picture.show(title_picture(*size, self.palette, title=self.renderer != "blocks"))
+
+    @on(OptionList.OptionSelected, "#home-menu")
+    def choose(self, event: OptionList.OptionSelected) -> None:
+        event.stop()
+        self.dismiss(event.option.id)
+
+    def action_close(self) -> None:
         self.dismiss(None)
 
 

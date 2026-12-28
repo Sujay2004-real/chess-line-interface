@@ -12,14 +12,17 @@ import argparse
 import asyncio
 import base64
 import io
+import os
 from collections.abc import Callable
 from html import escape
+from importlib.resources import files
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
+import chess
 import resvg_py
-from capture_demo import DOCS, capture, native_preview, screenshot
+from capture_demo import DOCS, capture, native_preview
 from PIL import Image
-from textual.widget import Widget
 from textual.widgets import Input
 
 from chess_line_interface import __version__
@@ -27,14 +30,19 @@ from chess_line_interface.analysis_widgets import GameReviewScreen
 from chess_line_interface.app import ChessApp
 from chess_line_interface.engine import MISSING_ENGINE, find_stockfish
 from chess_line_interface.game import GameSession
-from chess_line_interface.storage import load_game
+from chess_line_interface.picture import Picture
+from chess_line_interface.screens import HomeScreen
+from chess_line_interface.storage import GameStore, load_game
+from chess_line_interface.themes import DEFAULT_THEME
 from chess_line_interface.time_controls import parse_control
 
 EXAMPLE_GAME = DOCS.parent / "examples" / "opera-game.pgn"
 EVALUATION_DEPTH = 16
-BACKGROUND = "#101E16"
-GOLD = "#E6B967"
-CREAM = "#E5EBDD"
+MENU_TIME = 1_798_000_000  # When the game on the menu was saved.
+THEME = DEFAULT_THEME
+BACKGROUND, PANEL, LINE = THEME.background, THEME.panel, THEME.border
+GOLD, CREAM, MUTED = THEME.accent, THEME.foreground, THEME.muted
+FONT = files("chess_line_interface").joinpath("assets", "fonts", "Spectral-SemiBold.ttf")
 MONO = "Consolas" if Path("C:/Windows/Fonts/consola.ttf").exists() else "DejaVu Sans Mono"
 
 
@@ -44,6 +52,7 @@ def render_svg(source: str, width: int | None = None) -> Image.Image:
         width=width,
         monospace_family=MONO,
         font_family=MONO,
+        font_files=[str(FONT)],
     )
     return Image.open(io.BytesIO(data)).convert("RGB")
 
@@ -54,37 +63,36 @@ def image_uri(image: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(stream.getvalue()).decode("ascii")
 
 
+def save(image: Image.Image, path: Path) -> None:
+    """Write a PNG with 256 colors, which keeps wood grain at a third of the size."""
+    image.quantize(colors=256, method=Image.Quantize.MEDIANCUT).save(path, optimize=True)
+
+
 def cover(board: Image.Image, destination: Path) -> None:
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="660">
       <rect width="1600" height="660" rx="28" fill="{BACKGROUND}"/>
-      <rect x="1" y="1" width="1598" height="658" rx="27" fill="none" stroke="#324B3B"/>
+      <rect x="1" y="1" width="1598" height="658" rx="27" fill="none" stroke="{LINE}"/>
       <rect x="54" y="52" width="94" height="42" rx="8" fill="{GOLD}"/>
       <g font-family="monospace">
         <text x="101" y="82" text-anchor="middle" fill="{BACKGROUND}" font-size="28"
               font-weight="bold">CLI</text>
-        <text x="170" y="81" fill="#9BB5A2" font-size="20" letter-spacing="3">v{__version__}</text>
-        <text x="52" y="199" fill="{CREAM}" font-size="76" font-weight="bold">Chess Line</text>
-        <text x="52" y="285" fill="{CREAM}" font-size="76" font-weight="bold">Interface.</text>
-        <text x="56" y="354" fill="#B5C5B7" font-size="27">A friend. A board. Your terminal.</text>
-        <text x="56" y="414" fill="{GOLD}" font-size="23"
-              >PNG pieces / real clocks / local play</text>
-        <rect x="54" y="468" width="755" height="69" rx="10" fill="#203428" stroke="#3B5543"/>
+        <text x="170" y="81" fill="{MUTED}" font-size="20" letter-spacing="3">v{__version__}</text>
+        <g font-family="Spectral SemiBold, Spectral" font-weight="600" font-size="98">
+          <text x="50" y="205" fill="{CREAM}">Chess Line</text>
+          <text x="50" y="300" fill="{CREAM}">Interface</text>
+        </g>
+        <text x="56" y="366" fill="{CREAM}" font-size="27">A friend. A board. Your terminal.</text>
+        <text x="56" y="418" fill="{GOLD}" font-size="23"
+              >Carved pieces / real clocks / local play</text>
+        <rect x="54" y="468" width="755" height="69" rx="10" fill="{PANEL}" stroke="{LINE}"/>
         <text x="80" y="512" fill="{GOLD}" font-size="25">&gt;</text>
         <text x="116" y="512" fill="{CREAM}" font-size="25">chess-line --time "3+2"</text>
-        <text x="56" y="599" fill="#9BB5A2" font-size="19">WINDOWS / macOS / LINUX</text>
-        <text x="540" y="599" fill="#9BB5A2" font-size="19">PYTHON 3.11+</text>
+        <text x="56" y="599" fill="{MUTED}" font-size="19">WINDOWS / macOS / LINUX</text>
+        <text x="540" y="599" fill="{MUTED}" font-size="19">PYTHON 3.11+</text>
       </g>
-      <rect x="903" y="53" width="554" height="554" rx="12" fill="#E2D9BC"/>
-      <image href="{image_uri(board)}" x="908" y="58" width="544" height="544"/>
-      <path d="M1500 58v544" stroke="#324B3B"/>
-      <g fill="#9BB5A2" font-family="monospace" font-size="18" text-anchor="middle">
-        <text x="1538" y="112">8</text><text x="1538" y="180">7</text>
-        <text x="1538" y="248">6</text><text x="1538" y="316">5</text>
-        <text x="1538" y="384">4</text><text x="1538" y="452">3</text>
-        <text x="1538" y="520">2</text><text x="1538" y="588">1</text>
-      </g>
+      <image href="{image_uri(board)}" x="938" y="30" width="600" height="600"/>
     </svg>'''
-    render_svg(svg).save(destination / "cover.png", optimize=True)
+    save(render_svg(svg), destination / "cover.png")
 
 
 def captioned(image: Image.Image, number: int, title: str) -> Image.Image:
@@ -97,7 +105,7 @@ def captioned(image: Image.Image, number: int, title: str) -> Image.Image:
         <text x="39" y="{image.height + 43}" text-anchor="middle" fill="{BACKGROUND}"
               font-size="22" font-weight="bold">{number}</text>
         <text x="74" y="{image.height + 43}" fill="{CREAM}" font-size="23">{escape(title)}</text>
-        <text x="1257" y="{image.height + 43}" text-anchor="end" fill="#9BB5A2"
+        <text x="1257" y="{image.height + 43}" text-anchor="end" fill="{MUTED}"
               font-size="17">APP-RENDERED PREVIEW</text>
       </g>
     </svg>'''
@@ -105,13 +113,7 @@ def captioned(image: Image.Image, number: int, title: str) -> Image.Image:
 
 
 async def capture_frame(app: ChessApp, pilot) -> Image.Image:
-    artwork = app.main_query("#board-artwork", Widget)
-    artwork.display = False
-    await pilot.pause()
-    surrounding_ui = screenshot(app)
-    artwork.display = True
-    await pilot.pause()
-    return render_svg(native_preview(app, surrounding_ui), width=1280)
+    return render_svg(await native_preview(app, pilot), width=1280)
 
 
 class Recorder:
@@ -168,12 +170,9 @@ class Recorder:
             await self.press(character, hold=180)
         await self.press("enter", hold=900)
 
-    async def click_square(self, column: int, row: int, hold: int = 1000) -> None:
-        """Click a square, counted from the top left of the unflipped board."""
+    async def click_square(self, square: chess.Square, hold: int = 1000) -> None:
         board = self.app.query_one("#board")
-        width, height = board.cell_width, board.cell_height
-        offset = (3 + column * width + width // 2, 1 + row * height + height // 2)
-        await self.pilot.click("#board", offset=offset)
+        await self.pilot.click("#board", offset=board.square_offset(square))
         await self.show(hold)
 
     def save(self, path: Path) -> None:
@@ -201,8 +200,8 @@ async def record_demo(media: Path, stockfish: Path) -> Recorder:
     """Record the walkthrough. Add a scene here when a new feature belongs in the demo."""
     demo = Recorder()
     game = GameSession(parse_control("3+2"), now=lambda: demo.elapsed[0])
-    app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="forest")
-    async with app.run_test(size=(120, 38)) as pilot:
+    app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="walnut")
+    async with app.run_test(size=(120, 44)) as pilot:
         app.query_one("#move-input", Input).cursor_blink = False
         await pilot.pause()
         cover(app.query_one("#board-artwork").image, media)
@@ -214,15 +213,15 @@ async def record_demo(media: Path, stockfish: Path) -> Recorder:
         await demo.press("f2", hold=600)
         await demo.think(2)
         demo.caption("Click a piece to see its legal moves.")
-        await demo.click_square(4, 6)
-        await demo.click_square(4, 4, hold=800)
+        await demo.click_square(chess.E2)
+        await demo.click_square(chess.E4, hold=800)
         demo.caption("Or type your move, then press Enter.")
         await demo.think(2)
         await demo.enter_move("e5")
         await demo.think(1)
         await demo.enter_move("Nf3")
         assert [move.san for move in app.game.moves] == ["e4", "e5", "Nf3"]
-        demo.frames[-1].save(media / "demo-still.png", optimize=True)
+        save(demo.frames[-1], media / "demo-still.png")
         await demo.think(2)
         await demo.enter_move("Nc6")
         demo.caption("F5 flips the board for the other player.")
@@ -239,10 +238,10 @@ async def record_demo(media: Path, stockfish: Path) -> Recorder:
         show_setup=False,
         auto_save=False,
         renderer="sixel",
-        color_theme="forest",
+        color_theme="walnut",
         stockfish=stockfish,
     )
-    async with app.run_test(size=(120, 38)) as pilot:
+    async with app.run_test(size=(120, 44)) as pilot:
         app.query_one("#move-input", Input).cursor_blink = False
         await pilot.pause()
         demo.drive(app, pilot)
@@ -252,14 +251,36 @@ async def record_demo(media: Path, stockfish: Path) -> Recorder:
             app._enter_review(ply)
             await demo.evaluated()
             await demo.show(1300)
-        demo.frames[-1].save(media / "analysis.png", optimize=True)
+        save(demo.frames[-1], media / "analysis.png")
         demo.caption("Ctrl+R reviews the whole game and finds the mistakes.")
         await pilot.press("ctrl+r")
         await demo.wait_for(lambda: isinstance(app.screen, GameReviewScreen))
         await demo.show(3000)
-        demo.frames[-1].save(media / "game-review.png", optimize=True)
+        save(demo.frames[-1], media / "game-review.png")
     demo.save(media / "demo.gif")
     return demo
+
+
+async def capture_menu(media: Path) -> None:
+    """The menu at launch, with a game to resume."""
+    with TemporaryDirectory() as folder:
+        store = GameStore(Path(folder))
+        elapsed = [0.0]
+        game = GameSession(parse_control("blitz-5-3"), "Alice", "Bob", now=lambda: elapsed[0])
+        game.start()
+        for move in ("e4", "e5", "Nf3", "Nc6", "Bc4"):
+            elapsed[0] += 9
+            game.play(move)
+        store.save(game)
+        os.utime(store.autosave, (MENU_TIME, MENU_TIME))
+        app = ChessApp(data_dir=Path(folder), renderer="sixel", color_theme="walnut")
+        async with app.run_test(size=(120, 44)) as pilot:
+            async with asyncio.timeout(10):
+                while not (
+                    isinstance(app.screen, HomeScreen) and app.screen.query_one(Picture).image
+                ):
+                    await pilot.pause(0.05)
+            save(await capture_frame(app, pilot), media / "menu.png")
 
 
 async def build(docs: Path, stockfish: Path) -> None:
@@ -269,12 +290,13 @@ async def build(docs: Path, stockfish: Path) -> None:
     media = docs / "media"
     media.mkdir(parents=True, exist_ok=True)
     await capture(docs)
+    await capture_menu(media)
     for name in ("board", "compact", "new-game", "png-board"):
         rendered = render_svg((docs / f"{name}.svg").read_text(encoding="utf-8"))
-        rendered.save(docs / f"{name}.png", optimize=True)
+        save(rendered, docs / f"{name}.png")
         if name in ("compact", "new-game"):
             target = "time-settings" if name == "new-game" else name
-            rendered.save(media / f"{target}.png", optimize=True)
+            save(rendered, media / f"{target}.png")
     demo = await record_demo(media, stockfish)
     await build_themes(media / "themes")
     seconds = sum(demo.durations) / 1000

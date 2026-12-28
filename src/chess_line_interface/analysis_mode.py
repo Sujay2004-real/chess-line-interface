@@ -33,7 +33,7 @@ from .analysis import (
 from .analysis_widgets import AnalysisLines, EvalBar, GameReviewScreen
 from .engine import MISSING_ENGINE
 from .move_validation import parse_move
-from .widgets import BoardFrame, ChessBoard
+from .widgets import ChessBoard
 
 # A starting position and the moves played from it, so repetitions count as different.
 Position = tuple[str, tuple[chess.Move, ...]]
@@ -122,21 +122,20 @@ class AnalysisMode:
             return
         self.analyzing = True
         self._enter_review()
-        self.say("Analysis on. Play any move to explore it, or Ctrl+Left/Right to step.")
+        self.say("Analysis on. Play any move to explore it.")
 
     def _sync_analysis(self) -> None:
         """Match the search and the analysis display to the position on the board."""
         bar = self.main_query("#eval-bar", EvalBar)
         if bar.display != self.analyzing:
             bar.display = self.analyzing
-            self.main_query("#board-frame", BoardFrame).fit()
+            self._apply_size()
         self.main_query("#analysis-lines", AnalysisLines).display = self.analyzing
         button = self.main_query("#analyze-button", Button)
-        button.set_class(self.studying, "available")
-        button.label = "Stop analysis" if self.analyzing else "Analyze"
-        self.main_query("#game-review-button", Button).set_class(
-            self.game.result is not None and bool(self.game.moves) and self.stockfish is not None,
-            "available",
+        button.display = self.studying
+        button.label = "Stop" if self.analyzing else "Analyze"
+        self.main_query("#game-review-button", Button).display = (
+            self.game.result is not None and bool(self.game.moves) and self.stockfish is not None
         )
         board = self.display_board
         position = _position(board)
@@ -332,7 +331,7 @@ class AnalysisMode:
 
     def _history_title(self) -> str:
         if self._review_worker is None:
-            return "Move history"
+            return f"{self.game.control.name} · {self.game.format_label}"
         return "Reviewing {} of {} moves".format(*self._review_progress)
 
     def _reviewed(self) -> tuple[ReviewedMove, ...]:
