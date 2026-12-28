@@ -26,12 +26,12 @@ the colors you had when you opened the picker.
 Select directly with `/theme midnight`, or choose at launch:
 
 ```sh
-python play.py --theme midnight
-python play.py --time "3+2" --theme walnut
-python play.py --list-themes
+chess-line --theme midnight
+chess-line --time "3+2" --theme walnut
+chess-line --list-themes
 ```
 
-On macOS/Linux, use `python3` if that is your Python command. A running game clock
+From a project copy, run `python play.py` with the same options. A running game clock
 continues while the picker is open, as it does in other dialogs. Changing a theme
 preserves the game, replay position, variation, and selected piece.
 
@@ -82,8 +82,9 @@ captured together from the application's widgets.*
 ## Remembered preferences
 
 Forest is the default. A confirmed picker choice or `/theme NAME` is stored in
-**`.cli-games/settings/preferences.json`** and restored on later launches.
-The preferences directory follows the game's `--data-dir` option.
+**`settings/preferences.json`** and restored on later launches.
+It lives inside your [save folder](PLAYING.md#save-resume-and-export), so it
+follows the `--data-dir` option.
 
 `--theme NAME` overrides the remembered choice for the current launch. Preferences
 are separate from saved games and PGN exports, so loading a game keeps your

@@ -116,12 +116,12 @@ As with other dialogs, a running game clock continues while the picker is open.
 Select directly with `/theme midnight`, or choose at startup:
 
 ```sh
-python play.py --theme midnight
-python play.py --list-themes
+chess-line --theme midnight
+chess-line --list-themes
 ```
 
 The picker and `/theme NAME` remember your selection in
-**`.cli-games/settings/preferences.json`**, using the same `--data-dir` as your
+**`settings/preferences.json`**, inside the same save folder as your
 games. A startup `--theme` overrides that preference for the current launch.
 Preferences are separate from saved games and PGN files. Theme changes preserve
 your game, replay position, and selected piece, and work with PNG, text, and ASCII boards.
@@ -140,13 +140,15 @@ play. Closing with **Ctrl+Q** saves first. Each game also has an archive named
 /export evening
 ```
 
-Saves and PGNs go in **`.cli-games/` in the launch directory**. The included
-launcher always uses this project folder. Installed commands use your current
-directory. Override the location with `--data-dir PATH`.
+The installed `chess-line` command keeps saves and PGNs in one folder for your user
+account, so `--resume` works from anywhere. A copy started with `play.py` keeps them
+in the project's `.cli-games/` folder, and a `.cli-games/` folder that already exists
+where you launch is still used. Run `chess-line --doctor` to see the folder in use, or
+choose another with `--data-dir PATH`.
 
 ```sh
 chess-line --resume
-chess-line --load .cli-games/evening.json
+chess-line --load path/to/evening.json
 chess-line --load examples/opera-game.pgn
 ```
 

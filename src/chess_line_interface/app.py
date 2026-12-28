@@ -25,6 +25,7 @@ from .formats import NewGameOptions
 from .game import GameSession
 from .lichess.lobby import LichessScreen
 from .move_validation import parse_move
+from .paths import games_directory
 from .screens import (
     ConfirmScreen,
     DrawScreen,
@@ -82,7 +83,7 @@ class ChessApp(App[None]):
     ) -> None:
         super().__init__()
         self.game = game or GameSession(parse_control("untimed"))
-        self.store = GameStore(data_dir or Path.cwd() / ".cli-games")
+        self.store = GameStore(data_dir or games_directory())
         self.palette = get_color_theme(color_theme or self.store.load_theme())
         for palette in THEMES:
             self.register_theme(palette.as_textual_theme())

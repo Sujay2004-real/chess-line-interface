@@ -9,10 +9,11 @@ import json
 import os
 import re
 import secrets
-import sys
 from html import escape
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
+
+from platformdirs import user_config_path
 
 from ..storage import atomic_write
 from .client import LICHESS_URL, LichessClient, LichessError
@@ -28,15 +29,7 @@ TOKEN_PAGE = f"{LICHESS_URL}/account/oauth/token/create?" + urlencode(
 
 def config_directory() -> Path:
     """A per-user folder: a sign-in must not end up in a shared or copied game folder."""
-    if sys.platform == "win32":
-        root = os.environ.get("APPDATA")
-        base = Path(root) if root else Path.home() / "AppData" / "Roaming"
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support"
-    else:
-        root = os.environ.get("XDG_CONFIG_HOME")
-        base = Path(root) if root else Path.home() / ".config"
-    return base / "chess-line-interface"
+    return user_config_path("chess-line-interface", appauthor=False, roaming=True)
 
 
 def check_token(token: str) -> str:

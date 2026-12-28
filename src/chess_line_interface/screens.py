@@ -68,8 +68,8 @@ focus the board with Tab and use arrow keys and Enter/Space.
 * **Ctrl+S** or **/save evening** saves a game. **Ctrl+O** opens your saves.
 * **/load evening** opens a named save. **/load /path/to/game.pgn** imports PGN.
 * **Ctrl+E** or **/export evening** exports a PGN with clocks and variations.
-* Autosaves and archives live in **.cli-games** in your launch folder, or the
-  directory chosen with **--data-dir**. Local games reopen paused.
+* Autosaves and archives live in your save folder, which **chess-line --doctor**
+  shows. Choose another with **--data-dir**. Local games reopen paused.
 
 ## A little room to think
 

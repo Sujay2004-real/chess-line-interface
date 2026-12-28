@@ -9,7 +9,7 @@ with large PNG pieces, real clocks, and room to explore the game afterwards.
 
 [![Tests](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml/badge.svg)](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-7F9B85)](https://www.python.org/downloads/)
-[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-E6B967)](CHANGELOG.md)
+[![PyPI version](https://img.shields.io/pypi/v/chess-line-interface?color=E6B967)](https://pypi.org/project/chess-line-interface/)
 [![GPL 3.0 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-7F9B85)](LICENSE)
 
 [Start playing](#start-playing) · [Watch the demo](#see-it-in-action) ·
@@ -19,7 +19,29 @@ with large PNG pieces, real clocks, and room to explore the game afterwards.
 
 ## Start playing
 
-Install **Python 3.11+**, then [download the project ZIP](https://github.com/Sujay2004-real/chess-line-interface/archive/HEAD.zip)
+Install **[Python 3.11+](https://www.python.org/downloads/)** and
+**[pipx](https://pipx.pypa.io/stable/installation/)**, then run:
+
+```sh
+pipx install chess-line-interface
+chess-line
+```
+
+Update later with `pipx upgrade chess-line-interface`. If you use
+[uv](https://docs.astral.sh/uv/), `uvx chess-line-interface` plays without installing.
+
+Choose a time format and select **Start game**. Type `e4` and press Enter, or click
+a piece and its destination. **F2** starts or pauses the clock; **F1** opens help.
+
+If your terminal cannot display PNGs, the game reuses an installed compatible
+terminal or downloads a verified portable WezTerm and opens there. That first
+download needs internet; later local games work offline. To stay in your current
+terminal with a text board, use `chess-line --no-terminal-setup`.
+See [supported platforms and setup options](docs/TERMINALS.md).
+
+### Run without installing
+
+You only need Python 3.11+. [Download the project ZIP](https://github.com/Sujay2004-real/chess-line-interface/archive/HEAD.zip)
 and extract it, or clone the repository:
 
 ```sh
@@ -39,14 +61,10 @@ cd chess-line-interface
 python3 play.py
 ```
 
-Choose a time format and select **Start game**. Type `e4` and press Enter, or click
-a piece and its destination. **F2** starts or pauses the clock; **F1** opens help.
-
-The first launch installs the Python dependencies into `.venv/`. If your terminal
-cannot display PNGs, the launcher reuses an installed compatible terminal or
-downloads a verified portable WezTerm into `.cli-tools/` and opens the game there.
-**First setup needs internet; later local games work offline.** Python itself
-is a prerequisite. See [supported platforms and setup options](docs/TERMINALS.md).
+The first launch installs the Python dependencies into `.venv/`, which needs
+internet. Everything else stays in this folder too. The rest of this page uses the
+installed `chess-line` command; from a project copy, use `.\play.cmd` or
+`python3 play.py` with the same options.
 
 ## See it in action
 
@@ -90,14 +108,14 @@ extract it, and put `stockfish` on your PATH. You can also start directly from
 the command line:
 
 ```sh
-python play.py --computer black --difficulty easy --time untimed
+chess-line --computer black --difficulty easy --time untimed
 ```
 
 `--computer black` means **you play White**. Press **F2** to start. On Windows,
 if Stockfish is not on PATH, give the executable explicitly:
 
 ```powershell
-.\play.cmd --stockfish "C:\Games\Stockfish\stockfish.exe" --computer black --difficulty easy
+chess-line --stockfish "C:\Games\Stockfish\stockfish.exe" --computer black --difficulty easy
 ```
 
 Computer play is offline and currently limited to **Standard chess**. Stockfish
@@ -110,8 +128,8 @@ Choose **Chess960** in New Game and enter a starting number from 0 to 959, or
 leave it blank for a random position. From the command line:
 
 ```sh
-python play.py --variant chess960
-python play.py --variant chess960 --chess960-position 518
+chess-line --variant chess960
+chess-line --variant chess960 --chess960-position 518
 ```
 
 Castle with **O-O** / **O-O-O**, or select the king and then its rook. The king
@@ -124,8 +142,8 @@ Press **F9** to open Lichess. Puzzles work straight away; to play real people,
 choose **Sign in with your browser** and approve the app on lichess.org.
 
 ```sh
-python play.py --puzzles
-python play.py --lichess
+chess-line --puzzles
+chess-line --lichess
 ```
 
 Lichess pairs strangers from other apps at **Rapid speed or slower** (10+0 and up).
@@ -134,15 +152,14 @@ Challenges to a friend can also be Blitz. [Online play details →](docs/PLAYING
 ## Choose your pace
 
 ```sh
-python play.py --time untimed
-python play.py --time "3+2" --white Alice --black Bob
-python play.py --time "delay:5+5"
-python play.py --time "40/90+30;30+30"
-python play.py --list-controls
+chess-line --time untimed
+chess-line --time "3+2" --white Alice --black Bob
+chess-line --time "delay:5+5"
+chess-line --time "40/90+30;30+30"
+chess-line --list-controls
 ```
 
-On macOS/Linux, use `python3` if that is your Python command. With `--time`, the
-board opens ready; press **F2** when both players are ready. Base numbers mean
+With `--time`, the board opens ready; press **F2** when both players are ready. Base numbers mean
 **minutes** and bonuses mean **seconds**: `3+2` is three minutes plus two seconds
 after each completed move. [All presets and clock rules →](docs/TIME_CONTROLS.md)
 
@@ -156,8 +173,8 @@ or **High Contrast**. Each theme coordinates the board, highlights, clocks, and
 dialogs, including text and ASCII boards. Your choice is remembered for later launches.
 
 ```sh
-python play.py --theme midnight
-python play.py --list-themes
+chess-line --theme midnight
+chess-line --list-themes
 ```
 
 `--theme` overrides the remembered choice for that launch.
@@ -206,7 +223,7 @@ board squares, and move highlights. **F7** opens the live picker in the app.
 | F9 | Lichess: online play and puzzles | | |
 
 Use `/save evening` and `/export evening` to keep a game, or launch with
-`python play.py --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)
+`chess-line --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)
 
 ## Documentation
 
