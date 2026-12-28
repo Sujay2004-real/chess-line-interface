@@ -4,8 +4,9 @@
 
 # Chess Line Interface
 
-**CLI — chess at the speed of your terminal.** Play with a friend on one computer,
-with large PNG pieces, real clocks, and room to explore the game afterwards.
+**CLI — chess at the speed of your terminal.** Play a friend on one computer
+or an offline Stockfish opponent, with large PNG pieces, real clocks, and room to
+explore the game afterwards.
 
 [![Tests](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml/badge.svg)](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-7F9B85)](https://www.python.org/downloads/)
@@ -15,7 +16,8 @@ with large PNG pieces, real clocks, and room to explore the game afterwards.
 [Start playing](#start-playing) · [Watch the demo](#see-it-in-action) ·
 [Theme gallery](#theme-gallery) · [Time controls](docs/TIME_CONTROLS.md) ·
 [Controls and saves](docs/PLAYING.md) ·
-[PNG setup](docs/TERMINALS.md)
+[PNG setup](docs/TERMINALS.md) ·
+[What's next](#whats-next)
 
 ## Start playing
 
@@ -70,10 +72,10 @@ installed `chess-line` command; from a project copy, use `.\play.cmd` or
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/demo-still.png">
-  <img src="docs/media/demo.gif" alt="A 3+2 game: select a pawn, play e4 and e5, develop a knight, flip the board, and enter replay" width="1000">
+  <img src="docs/media/demo.gif" alt="A 3+2 game: start the clock, click a pawn to play e4, type e5, Nf3, and Nc6, flip the board, and step back through the replay" width="1000">
 </picture>
 
-*An app-rendered walkthrough with the actual PNG image layer. It shows the
+*An 18-second app-rendered walkthrough of version 0.2.1 with the actual PNG image layer. It shows the
 application's layout and interactions; it is not a recording of a desktop
 terminal. [View the still image](docs/media/demo-still.png).*
 
@@ -94,6 +96,7 @@ terminal. [View the still image](docs/media/demo-still.png).*
 | Play the computer | An optional offline Stockfish opponent at three difficulty levels |
 | Play online | Meet strangers, friends, or the Lichess computer with a free Lichess account |
 | Solve puzzles | Lichess puzzles by theme and difficulty, with no account needed |
+| Analyze and review | An evaluation bar, best moves, hints, and a game review that finds blunders, using Stockfish |
 | Save the game | Autosave, named JSON saves, and PGN import/export |
 | Explore another line | Replay moves and create untimed variations while preserving the original game |
 
@@ -121,6 +124,13 @@ chess-line --stockfish "C:\Games\Stockfish\stockfish.exe" --computer black --dif
 Computer play is offline and currently limited to **Standard chess**. Stockfish
 is not downloaded automatically and is not required for local two-player games.
 [Computer play details →](docs/PLAYING.md#play-against-the-computer)
+
+## Learn from your games
+
+With Stockfish installed, press **F10** for an evaluation bar and the best move in
+any position, **Ctrl+T** for a hint, or **Ctrl+R** to review a whole game and find
+the inaccuracies, mistakes, and blunders. Everything runs offline.
+[Analysis and game review →](docs/PLAYING.md#analyze-a-position)
 
 ## Play Chess960
 
@@ -218,9 +228,12 @@ board squares, and move highlights. **F7** opens the live picker in the app.
 | F1 | Help | F4 | New game |
 | F2 | Start / pause / resume | F5 | Flip board |
 | F3 | Replay / live board | F6 | PNG pieces / letters |
+| F8 | Offer or claim a draw | Ctrl+E | Export PGN |
 | Ctrl+S | Save | Ctrl+Q | Save and quit |
 | F7 | Choose theme | Ctrl+O | Load |
 | F9 | Lichess: online play and puzzles | | |
+| F10 | Analyze | Ctrl+T | Hint |
+| Ctrl+R | Review the game | | |
 
 Use `/save evening` and `/export evening` to keep a game, or launch with
 `chess-line --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)
@@ -231,8 +244,18 @@ Use `/save evening` and `/export evening` to keep a game, or launch with
 - [Color themes](docs/THEMES.md) — visual gallery, exact palette swatches, picker, and preferences.
 - [Time controls](docs/TIME_CONTROLS.md) — presets, custom syntax, and exact clock behavior.
 - [PNG and terminal setup](docs/TERMINALS.md) — automatic installation, diagnostics, and troubleshooting.
-- [Contributing](CONTRIBUTING.md) — development, tests, architecture, and visual asset generation.
+- [Contributing](CONTRIBUTING.md) — reporting bugs, setup, your first change, tests, and releases.
 - [Release notes](CHANGELOG.md) and [validation](docs/RELEASE_CHECKS.md).
+
+## What's next
+
+These features are built and arrive in the next release. They are **not in version 0.2.1**:
+
+- **Pick up where you left off** — resume an unfinished game after a crash. ([#8](https://github.com/Sujay2004-real/chess-line-interface/pull/8))
+- **Analysis and game review** — an evaluation bar, hints, and blunder marks from Stockfish. ([#7](https://github.com/Sujay2004-real/chess-line-interface/pull/7))
+- **Lichess** — online games and puzzles. ([#6](https://github.com/Sujay2004-real/chess-line-interface/pull/6))
+
+Have another idea? [Suggest a feature](https://github.com/Sujay2004-real/chess-line-interface/issues/new/choose).
 
 ## Development
 
@@ -248,6 +271,7 @@ pytest -q
 The GitHub Actions workflow runs tests and builds packages on Windows, macOS,
 and Linux with Python 3.11 and 3.14. See [the validation record](docs/RELEASE_CHECKS.md)
 for local results and the limits of desktop graphics verification.
+New here? Start with the [contributing guide](CONTRIBUTING.md).
 
 ## License and credits
 

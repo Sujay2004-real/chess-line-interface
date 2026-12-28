@@ -12,7 +12,7 @@ from textual.widgets import Button, Footer, Input, OptionList, Static
 
 from ..move_validation import parse_move
 from ..screens import PromotionScreen
-from ..widgets import BoardFrame, ChessBoard, MoveHistory
+from ..widgets import BoardFrame, ChessBoard, MoveHistory, MoveInput
 
 
 class OnlineBoardScreen(Screen):
@@ -106,7 +106,7 @@ class OnlineBoardScreen(Screen):
             with Vertical(classes="online-side"):
                 yield from self.compose_side()
         yield Static("", classes="online-message", markup=False)
-        yield Input(placeholder=self.placeholder, classes="online-input")
+        yield MoveInput(placeholder=self.placeholder, classes="online-input")
         yield Footer()
 
     def on_mount(self) -> None:

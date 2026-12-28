@@ -18,6 +18,8 @@ from textual.widgets import Button, Footer, Input, OptionList, Static
 from textual.worker import Worker
 
 from . import __version__
+from .analysis_mode import AnalysisMode
+from .analysis_widgets import AnalysisLines, EvalBar
 from .artwork import Renderer, resolve_renderer
 from .draw_rules import DrawAction, is_dead_position
 from .engine import MISSING_ENGINE, Stockfish
@@ -33,15 +35,23 @@ from .screens import (
     LoadScreen,
     NewGameScreen,
     PromotionScreen,
+    ResumeScreen,
     ThemeScreen,
 )
 from .storage import GameStore, load_game
 from .themes import THEMES, get_color_theme
 from .time_controls import ClockMode, parse_control
-from .widgets import BoardFrame, ChessBoard, ClockCard, MoveHistory, material_summary
+from .widgets import (
+    BoardFrame,
+    ChessBoard,
+    ClockCard,
+    MoveHistory,
+    MoveInput,
+    material_summary,
+)
 
 
-class ChessApp(App[None]):
+class ChessApp(AnalysisMode, App[None]):
     TITLE = "Chess Line Interface"
     SUB_TITLE = "Chess at the speed of your terminal"
     CSS_PATH = "app.tcss"
@@ -56,6 +66,9 @@ class ChessApp(App[None]):
         Binding("f7", "theme", "Theme"),
         Binding("f8", "draw", "Draw"),
         Binding("f9", "lichess", "Lichess"),
+        Binding("f10", "analyze", "Analyze"),
+        Binding("ctrl+t", "hint", "Hint"),
+        Binding("ctrl+r", "game_review", "Game review"),
         Binding("ctrl+s", "save", "Save"),
         Binding("ctrl+o", "load", "Load", show=False),
         Binding("ctrl+e", "export", "Export", show=False),
@@ -105,6 +118,7 @@ class ChessApp(App[None]):
         self._shown_result = self.game.result
         self._quit_requested = False
         self._on_ready = on_ready
+        self._init_analysis()
 
     @property
     def studying(self) -> bool:
@@ -121,6 +135,10 @@ class ChessApp(App[None]):
             yield Static(self._brand_text(), id="brand")
             yield Static(f"LOCAL TWO-PLAYER  /  v{__version__}", id="edition")
             yield Button("Show moves", id="history-button", classes="masthead-button", compact=True)
+            yield Button(
+                "Game review", id="game-review-button", classes="masthead-button", compact=True
+            )
+            yield Button("Analyze", id="analyze-button", classes="masthead-button", compact=True)
             yield Button(
                 "Back to live game", id="live-button", classes="masthead-button", compact=True
             )
@@ -139,6 +157,7 @@ class ChessApp(App[None]):
             with Vertical(id="play-panel"):
                 yield Static("Ready · F2 to start", id="board-caption")
                 with BoardFrame(id="board-frame"):
+                    yield EvalBar(id="eval-bar")
                     yield ChessBoard(id="board", renderer=self.renderer, palette=self.palette)
                 yield Static("", id="board-detail")
                 yield Static("", id="material")
@@ -147,9 +166,12 @@ class ChessApp(App[None]):
                 yield ClockCard(chess.WHITE, id="white-clock")
             with Vertical(id="score-panel"):
                 yield Static("Move history", id="score-title")
+                yield AnalysisLines(id="analysis-lines")
                 yield MoveHistory(id="score-sheet")
         yield Static("Select a time format, then make your move.", id="activity", markup=False)
-        yield Input(placeholder="Your move: e4, Nf3, O-O...   /help for commands", id="move-input")
+        yield MoveInput(
+            placeholder="Your move: e4, Nf3, O-O...   /help for commands", id="move-input"
+        )
         yield Footer()
 
     def on_mount(self) -> None:
@@ -162,7 +184,7 @@ class ChessApp(App[None]):
         if self.open_lichess or self.open_puzzles:
             self.call_after_refresh(partial(self._show_lichess, open_puzzles=self.open_puzzles))
         elif self.show_setup:
-            self.call_after_refresh(self.action_new_game)
+            self.call_after_refresh(self._offer_resume)
         elif self.game.result:
             self.say(f"{self.game.result.score} / {self.game.result.reason}. F3 to review.")
         elif self.game.computer is not None and self.stockfish is None:
@@ -205,6 +227,9 @@ class ChessApp(App[None]):
             "theme",
             "draw",
             "lichess",
+            "analyze",
+            "hint",
+            "game_review",
         }
         if action == "quit" and getattr(self.screen, "confirms_quit", False):
             return False  # A live online game asks before leaving its clock running.
@@ -255,6 +280,7 @@ class ChessApp(App[None]):
                 self.say(
                     f"{self.game.result.score} / {self.game.result.reason}. "
                     "F3 to review, F4 for a new game."
+                    + (" Ctrl+R finds your mistakes." if self.stockfish else "")
                 )
                 self._persist(archive=True)
         self._sync_computer()
@@ -354,6 +380,8 @@ class ChessApp(App[None]):
                 caption = f"VARIATION / {self.line}  ·  {side} to move"
         elif self.review_ply is not None:
             caption = f"Review · {self.review_ply} of {len(self.game.moves)} half-moves"
+            if self.analyzing:
+                caption = f"Analysis · {self.review_ply} of {len(self.game.moves)}"
         elif self.game.result:
             result = self.game.result
             winner = (
@@ -379,6 +407,7 @@ class ChessApp(App[None]):
                 caption = f"DRAW OFFER / {recipient}: F8 TO REPLY"
             elif claims:
                 caption += " / F8 CLAIM DRAW"
+        caption += self._analysis_caption()
         self.main_query("#board-caption", Static).update(Text(caption))
         button = self.main_query("#clock-button", Button)
         button.label = "Pause" if clock.running else ("Resume" if clock.started else "Start")
@@ -407,16 +436,18 @@ class ChessApp(App[None]):
             f"  ·  {self.game.control.name}"
         )
         if self.studying:
-            detail = f"{self.line}  ·  Ctrl+Left/Right to step  ·  /branch name to explore"
+            detail = f"{self.line}  ·  Ctrl+Left/Right to step  ·  "
+            detail += "play a move to explore" if self.analyzing else "/branch name to explore"
         self.main_query("#board-detail", Static).update(Text(detail))
         self.main_query("#material", Static).update(material_summary(board, palette=self.palette))
         self.main_query("#score-title", Static).update(
-            Text("Move history" if self.line == "main" else f"Line · {self.line}")
+            Text(self._history_title() if self.line == "main" else f"Line · {self.line}")
         )
         self.main_query("#score-sheet", MoveHistory).update_line(
-            self.game, self.line, self.review_ply
+            self.game, self.line, self.review_ply, self._review_marks()
         )
         self.main_query("#live-button", Button).display = self.studying
+        self._sync_analysis()
         self.refresh_status()
 
     @on(Input.Submitted, "#move-input")
@@ -424,7 +455,6 @@ class ChessApp(App[None]):
         text = event.value.strip()
         if not text:
             return
-        event.input.value = ""
         try:
             if text.startswith("/"):
                 self.run_command(text[1:])
@@ -434,7 +464,9 @@ class ChessApp(App[None]):
             self.say(str(exc), error=True)
 
     def make_move(self, text: str) -> None:
-        if self.studying:
+        if self.analyzing:
+            self._explore(text)
+        elif self.studying:
             if self.line == "main":
                 raise ValueError(
                     "You are reviewing. Use /branch name to explore, or /live to return."
@@ -545,6 +577,8 @@ class ChessApp(App[None]):
             "review-button": self.action_review,
             "live-button": self.action_live,
             "history-button": self.toggle_history,
+            "analyze-button": self.action_analyze,
+            "game-review-button": self.action_game_review,
             "flip-button": self.action_flip,
             "save-button": self.action_save,
             "load-button": self.action_load,
@@ -579,8 +613,10 @@ class ChessApp(App[None]):
         if command in {"start", "resume"}:
             self.action_live()
             self._start_game()
+            self._persist()
         elif command == "pause":
             self.game.pause()
+            self._persist()
             self.say("Paused · F2 to resume")
         elif command == "new":
             if argument:
@@ -620,8 +656,17 @@ class ChessApp(App[None]):
                 self._load_game(path)
             else:
                 self.action_load()
+        elif command == "review" and argument.lower() == "game":
+            self.action_game_review()
+            return
         elif command == "review":
             self._enter_review()
+        elif command in {"analyze", "analyse", "analysis"}:
+            self.action_analyze()
+            return
+        elif command == "hint":
+            self.action_hint()
+            return
         elif command == "goto":
             ply = int(argument)
             self.game.board_at(ply, line=self.line)
@@ -714,6 +759,8 @@ class ChessApp(App[None]):
         self._show_lichess()
 
     def _show_lichess(self, *, open_puzzles: bool = False) -> None:
+        if self.analyzing:
+            self.action_analyze()  # No engine may run beside an online game.
         if self.game.clock.running and self.game.clock.can_pause:
             self.game.pause()
             self.say("Local game paused. Press F2 to resume.")
@@ -737,6 +784,21 @@ class ChessApp(App[None]):
             self._new_game,
         )
 
+    def _offer_resume(self) -> None:
+        """Offer the interrupted game first, then fall through to a new one."""
+        unfinished = self.store.unfinished()
+        if unfinished is None:
+            self.action_new_game()
+            return
+
+        def choose(path: Path | None) -> None:
+            if path is None:
+                self.action_new_game()
+            else:
+                self._load_game(path)
+
+        self.push_screen(ResumeScreen(*unfinished), choose)
+
     def _new_game(self, selection: NewGameOptions | None) -> None:
         if selection is None:
             return
@@ -754,10 +816,10 @@ class ChessApp(App[None]):
         except ValueError as exc:
             self.say(str(exc), error=True)
             return
-        if self.game.clock.started or self.game.moves or self.game.variations:
-            if not self._persist(archive=True):
-                return
+        if not self._persist(archive=True):
+            return
         self._cancel_computer()
+        self._reset_analysis()
         self.game = game
         if game.computer is not None:
             self.flipped = game.computer.side == chess.WHITE
@@ -829,6 +891,7 @@ class ChessApp(App[None]):
             self._show_history(False)
             self.main_query("#move-input", Input).focus()
         self.line, self.review_ply = "main", None
+        self.analyzing = False
         self.refresh_game()
         self.say(
             "Back to the game."
@@ -911,8 +974,13 @@ class ChessApp(App[None]):
             except (OSError, ValueError) as exc:
                 self.say(f"Theme applied, but could not save the preference: {exc}", error=True)
 
+    @property
+    def _has_progress(self) -> bool:
+        return bool(self.game.clock.started or self.game.moves or self.game.variations)
+
     def _persist(self, *, archive: bool = False) -> bool:
-        if not self.auto_save:
+        # An untouched board must never replace the autosave of a real game.
+        if not self.auto_save or not self._has_progress:
             return True
         try:
             self.store.save(self.game)
@@ -942,7 +1010,7 @@ class ChessApp(App[None]):
 
     def action_export(self, name: str | None = None) -> None:
         try:
-            path = self.store.export(self.game, name)
+            path = self.store.export(self.game, name, annotate=self._annotator())
             self.say(f"PGN exported: {path}")
         except (ValueError, OSError) as exc:
             self.say(f"Could not export: {exc}", error=True)
@@ -955,9 +1023,10 @@ class ChessApp(App[None]):
             return
         try:
             game = load_game(path)
-            if (self.game.moves or self.game.clock.started) and not self._persist(archive=True):
+            if not self._persist(archive=True):
                 return
             self._cancel_computer()
+            self._reset_analysis()
             self.game = game
             if game.computer is not None:
                 self.flipped = game.computer.side == chess.WHITE
@@ -993,7 +1062,8 @@ class ChessApp(App[None]):
 
     def on_unmount(self) -> None:
         self._cancel_computer()
-        if not self._quit_requested and self.auto_save:
+        self._reset_analysis()
+        if not self._quit_requested and self.auto_save and self._has_progress:
             if self.game.clock.can_pause:
                 self.game.pause()
             try:

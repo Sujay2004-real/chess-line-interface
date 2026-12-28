@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 from rich.style import Style
@@ -95,6 +96,20 @@ focus the board with Tab and use arrow keys and Enter/Space.
   **/resign**, **/abort**, and **/leave**. The clock runs on Lichess even if you
   leave. **Review** opens a finished game here.
 * In a puzzle: **F2** hint, **F3** solution, **F4** next puzzle.
+
+## Analyze and review with Stockfish
+
+These use the same optional Stockfish as computer play and work in both formats.
+
+* **F10** or **/analyze** turns on analysis. The bar shows who is better, the
+  board highlights the best move, and the side panel lists the top three lines.
+  Play any move to explore it; your actual game stays unchanged.
+* **Ctrl+T** or **/hint** suggests a piece to move. Press it again for the move.
+* **Ctrl+R** or **/review game** checks every move and lists inaccuracies (**?!**),
+  mistakes (**?**), and blunders (**??**) with the best move. **✓** marks moves
+  that Stockfish would have played. Choose one to see it on the board.
+* Scores are in pawns: **+1.50** favors White, **-1.50** favors Black, and
+  **M3** means White can force mate in three.
 
 ## Custom time controls
 
@@ -584,6 +599,55 @@ class ConfirmScreen(ModalScreen[bool]):
 
     def action_cancel(self) -> None:
         self.dismiss(False)
+
+
+class ResumeScreen(ModalScreen[Path | None]):
+    BINDINGS = [("escape", "new_game", "New game")]
+
+    def __init__(self, path: Path, game: GameSession) -> None:
+        super().__init__()
+        self.path, self.game = path, game
+
+    def _summary(self) -> str:
+        game = self.game
+        names = f"{game.players[True]} vs {game.players[False]}"
+        lines = [f"{names}  ·  {game.format_label}  ·  {game.control.name}"]
+        progress = f"{len(game.moves)} half-moves played, {game.side_to_move} to move"
+        if game.control.timed:
+            progress += f"  ·  White {game.clock_text(True)}, Black {game.clock_text(False)}"
+        lines.append(progress)
+        try:
+            saved = datetime.fromtimestamp(self.path.stat().st_mtime)
+            lines.append(f"Last saved {saved:%Y-%m-%d %H:%M}")
+        except OSError:
+            pass
+        return "\n".join(lines)
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog", id="resume-dialog"):
+            yield Static("PICK UP WHERE YOU LEFT OFF", classes="dialog-eyebrow")
+            yield Static("You have an unfinished game.", classes="dialog-title")
+            yield Static(self._summary(), id="resume-summary", markup=False)
+            yield Static(
+                "The correspondence deadline is still running."
+                if self.game.clock.running
+                else "It opens paused. If you start a new game, this one stays under Load.",
+                classes="form-hint",
+            )
+            with Horizontal(classes="dialog-buttons"):
+                yield Button("Resume game", variant="primary", id="resume-game")
+                yield Button("New game", id="resume-new")
+
+    def on_mount(self) -> None:
+        self.query_one("#resume-game", Button).focus()
+
+    @on(Button.Pressed, "#resume-game")
+    def resume(self) -> None:
+        self.dismiss(self.path)
+
+    @on(Button.Pressed, "#resume-new")
+    def action_new_game(self) -> None:
+        self.dismiss(None)
 
 
 class LoadScreen(ModalScreen[Path | None]):

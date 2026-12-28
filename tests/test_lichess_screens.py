@@ -377,10 +377,11 @@ async def test_f9_pauses_the_local_game_and_opens_the_dialog(tmp_path, monkeypat
     async with app.run_test(size=(120, 44)) as pilot:
         await pilot.press("f2")
         assert app.game.clock.running
+        app.analyzing = True
         await pilot.press("f9")
         await pilot.pause()
         assert isinstance(app.screen, LichessScreen)
-        assert not app.game.clock.running
+        assert not app.game.clock.running and not app.analyzing
         await pilot.press("escape")
         await pilot.pause()
         assert len(app.screen_stack) == 1

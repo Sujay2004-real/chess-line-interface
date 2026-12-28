@@ -5,7 +5,7 @@
 | Asset | Contents |
 | --- | --- |
 | `cover.png` | Project cover using the game's palette and actual starting board artwork |
-| `demo.gif` | Eight app-rendered states: ready, start, piece selection, e4, e5, Nf3, board flip, and replay |
+| `demo.gif` | A short app-rendered walkthrough: clocks, clicked and typed moves, board flip, and replay |
 | `demo-still.png` | Static alternative to the animation, after 1. e4 e5 2. Nf3 |
 | `time-settings.png` | The new-game dialog with presets and custom clock entry |
 | `compact.png` | The text fallback in an 80-column × 24-row terminal layout |
@@ -20,12 +20,11 @@ Textual widgets. The PNG board layer is composited into the export because SVG
 screenshots do not record Sixel or Kitty graphics. The demonstration uses a
 deterministic clock so its states can be reproduced.
 
-Regenerate the cover and walkthrough with:
+Regenerate every image with:
 
 ```sh
 python -m pip install -e ".[docs]"
 python scripts/build_media.py
-python scripts/build_theme_media.py
 ```
 
 For the full rendering workflow, see [Contributing](../../CONTRIBUTING.md).

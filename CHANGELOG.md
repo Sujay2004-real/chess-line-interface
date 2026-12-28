@@ -10,6 +10,25 @@
   connections, and handing a finished game to local review are all covered.
 - **Lichess puzzles.** Use `/puzzles` or `--puzzles`. Choose a theme and a
   difficulty, get a hint, or see the solution. No account is needed.
+- **Analysis mode.** F10 shows an evaluation bar, the best move, and Stockfish's
+  top three lines for any position. Play a move to explore it without changing
+  the actual game.
+- **Hints.** Ctrl+T points to a piece worth moving, then shows the move.
+- **Game review.** Ctrl+R checks every move, marks best moves, inaccuracies,
+  mistakes, and blunders in the move history, and shows each player's accuracy.
+  PGN exports include the marks and evaluations.
+- **Unfinished games come back.** If the game is closed or crashes before a
+  result, the next launch offers to resume it, with its moves, clocks, and
+  variations. Starting a new game instead keeps the old one under Load.
+
+### Fixed
+
+- Moves typed faster than the app responds are now played one by one. Before,
+  the next move could run into the previous one and both were rejected.
+- Opening the app and quitting without playing no longer replaces the last
+  autosave with an empty board.
+- `--resume` uses the newest saved copy of a game when the autosave is damaged.
+- Saving retries when another Windows program briefly holds the file open.
 
 ## 0.2.1 — 2026-12-28
 

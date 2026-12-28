@@ -134,6 +134,11 @@ Games autosave after moves, on relevant actions, and every five seconds during
 play. Closing with **Ctrl+Q** saves first. Each game also has an archive named
 `game-<id>.json`; starting another game preserves that archive.
 
+If the last game has no result, because you quit or the app or computer stopped,
+the next launch offers to **resume** it. It opens paused, with at most the last five
+seconds of clock time missing. Choose **New game** to leave it for later; it stays
+under **Load**. A launch option that sets up a game, such as `--time`, skips the offer.
+
 ```text
 /save evening
 /load evening
@@ -192,6 +197,56 @@ in a variation, pick a move or use `/goto`, then create another named branch.
 Choose **Back to live game**, press **F3**, or type `/live` to leave review.
 Press **F2** to resume a paused clock. Branches are untimed and saved with the game.
 
+## Analyze a position
+
+Analysis, hints, and game review use the same optional Stockfish as
+[computer play](#play-against-the-computer), run entirely on your computer, and
+work for Standard and Chess960 games.
+
+Press **F10**, or type `/analyze`, to turn on analysis. Pausable clocks pause, and
+you see:
+
+- An **evaluation bar** beside the board. The more White is winning, the more of
+  it is white. The score above it is in pawns: `+1.50` favors White, `-1.50`
+  favors Black, and `M3` means White can force mate in three.
+- The **best move**, highlighted on the board and named above it.
+- Stockfish's **top three lines** above the move history. On compact terminals,
+  choose **Show moves** if the list is hidden.
+
+Step through the game with **Ctrl+Left/Right**, or play any move to explore it.
+New moves go into a variation named `analysis-1`, `analysis-2`, and so on, so your
+actual game never changes. Press **F10** again to turn analysis off, or **F3** to
+return to the game.
+
+## Get a hint
+
+Press **Ctrl+T**, or type `/hint`, on your turn. The first press highlights a piece
+worth moving; the second shows the move. Your clock keeps running.
+
+## Review a game
+
+Press **Ctrl+R**, or type `/review game`, to have Stockfish check every move. A
+typical game takes about half a minute, and you can keep looking around meanwhile.
+The summary shows each player's accuracy and lists the moves that hurt most.
+Choose one to see it on the board with the move Stockfish preferred.
+
+| Mark | Meaning | Winning chances lost |
+| --- | --- | --- |
+| ✓ | Stockfish's own choice | none |
+| ?! | Inaccuracy | 5 points or more |
+| ? | Mistake | 10 points or more |
+| ?? | Blunder | 15 points or more |
+
+Winning chances run from 0 to 100, so the same slip counts for less once a game is
+already decided. The curve, limits, and per-move accuracy formula are the ones
+Lichess publishes; a player's accuracy here is the plain average of their moves,
+and searches are short, so numbers can differ a little from other sites and
+between runs.
+
+The marks stay in the move history while the game is open, and `/export` adds them
+and the evaluations to the PGN. JSON saves do not store a review; press **Ctrl+R**
+to run it again.
+
 ## Keys and commands
 
 | Key | Action |
@@ -203,6 +258,9 @@ Press **F2** to resume a paused clock. Branches are untimed and saved with the g
 | F5 | Flip board |
 | F6 | PNG pieces / ASCII |
 | F7 | Choose and preview a color theme |
+| F10 | Turn analysis on / off |
+| Ctrl+T | Hint |
+| Ctrl+R | Review the whole game |
 | Ctrl+S | Save |
 | Ctrl+O | Open a saved game |
 | Ctrl+E | Export PGN |

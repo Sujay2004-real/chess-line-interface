@@ -10,9 +10,19 @@ from pathlib import Path
 os.environ.pop("NO_COLOR", None)
 os.environ["COLORTERM"] = "truecolor"
 
+from terminal_svg import solid_borders  # noqa: E402
+from textual.widgets import Input  # noqa: E402
+
 from chess_line_interface.app import ChessApp  # noqa: E402
 from chess_line_interface.game import GameSession  # noqa: E402
 from chess_line_interface.time_controls import parse_control  # noqa: E402
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+
+
+def screenshot(app: ChessApp) -> str:
+    """Export the current screen as SVG with unbroken borders."""
+    return solid_borders(app.export_screenshot())
 
 
 def native_preview(app: ChessApp, background_svg: str) -> str:
@@ -55,9 +65,8 @@ def native_preview(app: ChessApp, background_svg: str) -> str:
     return ET.tostring(root, encoding="unicode")
 
 
-async def capture() -> None:
-    destination = Path(__file__).resolve().parents[1] / "docs"
-    destination.mkdir(exist_ok=True)
+async def capture(destination: Path = DOCS) -> None:
+    destination.mkdir(parents=True, exist_ok=True)
     for size, filename, renderer in (
         ((120, 44), "board.svg", "blocks"),
         ((80, 24), "compact.svg", "blocks"),
@@ -73,6 +82,7 @@ async def capture() -> None:
             game, show_setup=False, auto_save=False, renderer=renderer, color_theme="forest"
         )
         async with app.run_test(size=size) as pilot:
+            app.query_one("#move-input", Input).cursor_blink = False
             await pilot.pause()
             if renderer == "sixel":
                 # Native graphics contain control bytes, which aren't valid SVG text.
@@ -80,19 +90,19 @@ async def capture() -> None:
                 artwork = app.query_one("#board-artwork")
                 artwork.display = False
                 await pilot.pause()
-                background_svg = app.export_screenshot()
+                background_svg = screenshot(app)
                 artwork.display = True
                 await pilot.pause()
                 rendered = native_preview(app, background_svg)
             else:
-                rendered = app.export_screenshot()
+                rendered = screenshot(app)
             (destination / filename).write_text(rendered, encoding="utf-8")
             if renderer == "sixel":
                 app.query_one("#board-artwork").image.save(destination / "pieces-board.png")
             if size[0] == 120 and renderer == "blocks":
                 await pilot.press("f4")
                 await pilot.pause()
-                (destination / "new-game.svg").write_text(app.export_screenshot(), encoding="utf-8")
+                (destination / "new-game.svg").write_text(screenshot(app), encoding="utf-8")
     print(f"Screenshots saved in {destination}")
 
 
