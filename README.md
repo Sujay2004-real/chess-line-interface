@@ -74,11 +74,13 @@ terminal. [View the still image](docs/media/demo-still.png).*
 | Standard chess rules | Castling, en passant, underpromotion, checkmate, stalemate, and draw handling |
 | Chess960 | Any of the 960 starting positions, by number or at random, with Chess960 castling |
 | Play the computer | An optional offline Stockfish opponent at three difficulty levels |
+| Play online | Meet strangers, friends, or the Lichess computer with a free Lichess account |
+| Solve puzzles | Lichess puzzles by theme and difficulty, with no account needed |
 | Save the game | Autosave, named JSON saves, and PGN import/export |
 | Explore another line | Replay moves and create untimed variations while preserving the original game |
 
-Play locally against another person, or use the optional Stockfish opponent.
-Online multiplayer is not included.
+Play locally against another person, against the optional Stockfish opponent, or
+online through a free [Lichess](https://lichess.org) account.
 
 ## Play against Stockfish
 
@@ -115,6 +117,19 @@ python play.py --variant chess960 --chess960-position 518
 Castle with **O-O** / **O-O-O**, or select the king and then its rook. The king
 finishes on g/c and the rook on f/d, as in standard chess.
 [Chess960 details →](docs/PLAYING.md#play-chess960)
+
+## Play online and solve puzzles
+
+Press **F9** to open Lichess. Puzzles work straight away; to play real people,
+choose **Sign in with your browser** and approve the app on lichess.org.
+
+```sh
+python play.py --puzzles
+python play.py --lichess
+```
+
+Lichess pairs strangers from other apps at **Rapid speed or slower** (10+0 and up).
+Challenges to a friend can also be Blitz. [Online play details →](docs/PLAYING.md#play-online-with-lichess)
 
 ## Choose your pace
 
@@ -188,6 +203,7 @@ board squares, and move highlights. **F7** opens the live picker in the app.
 | F3 | Replay / live board | F6 | PNG pieces / letters |
 | Ctrl+S | Save | Ctrl+Q | Save and quit |
 | F7 | Choose theme | Ctrl+O | Load |
+| F9 | Lichess: online play and puzzles | | |
 
 Use `/save evening` and `/export evening` to keep a game, or launch with
 `python play.py --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)

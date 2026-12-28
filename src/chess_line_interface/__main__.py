@@ -68,6 +68,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--difficulty", choices=tuple(DIFFICULTIES), help="Stockfish difficulty (default: normal)."
     )
+    parser.add_argument(
+        "--lichess", action="store_true", help="Open online play on Lichess (free account)."
+    )
+    parser.add_argument(
+        "--puzzles", action="store_true", help="Open Lichess puzzles (no account needed)."
+    )
     parser.add_argument("--list-variants", action="store_true", help="List supported game formats.")
     parser.add_argument(
         "--ascii", action="store_true", help="Use uppercase/lowercase letters for pieces."
@@ -253,6 +259,8 @@ def main(argv: list[str] | None = None) -> int:
         color_theme=args.theme,
         renderer=renderer,
         stockfish=stockfish,
+        open_lichess=args.lichess,
+        open_puzzles=args.puzzles,
         show_setup=not (
             args.time
             or args.load

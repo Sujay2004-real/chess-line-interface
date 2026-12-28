@@ -34,6 +34,50 @@ path. Use `--stockfish PATH` again when resuming if needed. You can still open a
 save to review it without Stockfish. PGN exports name Stockfish as the player;
 PGN imports are for local play or review, not resuming the opponent configuration.
 
+## Play online with Lichess
+
+Press **F9**, choose **Lichess** in the toolbar, or launch with `--lichess`.
+A running local game pauses first.
+
+**Sign in.** Choose **Sign in with your browser** and approve the app on
+lichess.org. The app never sees your password. If the browser is on another
+computer, paste a [personal access token](https://lichess.org/account/oauth/token/create?scopes[]=board:play&scopes[]=puzzle:read&description=Chess+Line+Interface)
+instead, or set `LICHESS_TOKEN`. The sign-in is stored for your user only, in
+`lichess.json` under `%APPDATA%\chess-line-interface` on Windows,
+`~/Library/Application Support/chess-line-interface` on macOS, or
+`~/.config/chess-line-interface` on Linux. **Sign out** deletes it and revokes it
+on Lichess.
+
+**Find a game.** Choose **Anyone**, **A player I choose**, or **Lichess computer**,
+then a time and Standard or Chess960. Lichess pairs strangers from other apps only
+at Rapid speed or slower; challenges can also be Blitz. You can solve puzzles
+while you wait, and the game opens when it starts. Closing the dialog cancels the
+search. Current games and incoming challenges are listed in the dialog.
+
+| During the game | Action |
+| --- | --- |
+| `e4`, `Nf3`, or the mouse | Move |
+| F8 or `/draw` | Offer or accept a draw |
+| `/takeback` | Ask for a takeback, or allow your opponent's |
+| `/decline` | Decline a draw or a takeback |
+| `/claim` | Claim the win after your opponent has been away long enough |
+| `/abort`, `/resign` | End the game; abort works until both sides have moved |
+| Esc or `/leave` | Back to the dialog; the clock keeps running on Lichess |
+
+If the connection drops, the app reconnects by itself. When the game ends,
+**Review** saves it as a PGN and opens it on the local board.
+
+Lichess forbids engine help and any other outside assistance in online games. Chat
+from your opponent is shown, but the app cannot send messages.
+
+## Solve puzzles
+
+Choose **Practice puzzles** or **Puzzle of the day** in the Lichess dialog, type
+`/puzzles`, or launch with `--puzzles`. Pick a theme and difficulty, then find the
+best move; the app plays the replies. **F2** gives a hint, **F3** plays the next
+solution move, and **F4** loads another puzzle. A mistake or a hint ends your
+streak. Results are not sent to Lichess, so your puzzle rating does not change.
+
 ## Play Chess960
 
 Open **F4 / New Game**, choose **Chess960** as the game format, and enter a

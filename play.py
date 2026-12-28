@@ -31,7 +31,7 @@ def main() -> int:
                     [
                         str(python),
                         "-c",
-                        "import chess, textual, PIL, textual_image, chess_line_interface",
+                        "import chess, textual, PIL, textual_image, httpx, chess_line_interface",
                     ],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,

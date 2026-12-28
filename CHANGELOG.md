@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Online play through Lichess.** Press F9 or use `--lichess`. Sign in with your
+  browser, then play a stranger, challenge a friend, or face the Lichess computer
+  in live or correspondence games. Draw offers, takebacks, challenges, lost
+  connections, and handing a finished game to local review are all covered.
+- **Lichess puzzles.** Use `/puzzles` or `--puzzles`. Choose a theme and a
+  difficulty, get a hint, or see the solution. No account is needed.
+
 ## 0.2.0 — 2026-12-20
 
 ### New

@@ -85,6 +85,17 @@ focus the board with Tab and use arrow keys and Enter/Space.
 * Choose **Back to live game**, press **F3**, or type **/live** to leave replay.
   Resume with **F2** when you are ready.
 
+## Lichess: online games and puzzles
+
+* **F9** or **/lichess** opens the Lichess dialog. **/puzzles** goes straight to
+  puzzles, which need no account.
+* Sign in with a free Lichess account to play a stranger, a friend, or the
+  Lichess computer. Local games pause while the dialog is open.
+* During an online game: **/draw**, **/takeback**, **/decline**, **/claim**,
+  **/resign**, **/abort**, and **/leave**. The clock runs on Lichess even if you
+  leave. **Review** opens a finished game here.
+* In a puzzle: **F2** hint, **F3** solution, **F4** next puzzle.
+
 ## Custom time controls
 
 * **untimed** — no clock.
