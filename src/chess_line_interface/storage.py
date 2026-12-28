@@ -6,6 +6,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,6 +16,20 @@ from .game import GameSession
 from .themes import DEFAULT_THEME, get_color_theme
 
 MAX_SAVE_BYTES = 8 * 1024 * 1024
+WINDOWS = os.name == "nt"
+
+
+def _replace(source: str | Path, target: Path) -> None:
+    """Replace a file, waiting out programs that briefly hold it open on Windows."""
+    for delay in (0.01, 0.03, 0.1, 0.2):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if not WINDOWS:
+                raise
+            time.sleep(delay)
+    os.replace(source, target)
 
 
 def atomic_write(path: Path, text: str) -> None:
@@ -28,7 +43,7 @@ def atomic_write(path: Path, text: str) -> None:
             file.write(text)
             file.flush()
             os.fsync(file.fileno())
-        os.replace(temporary, path)
+        _replace(temporary, path)
     finally:
         if temporary is not None:
             Path(temporary).unlink(missing_ok=True)
@@ -50,6 +65,7 @@ def load_game(path: Path) -> GameSession:
 class GameStore:
     def __init__(self, directory: Path) -> None:
         self.directory = directory
+        self._autosave_id: str | None = None
 
     @property
     def autosave(self) -> Path:
@@ -81,8 +97,56 @@ class GameStore:
                 "Use a save name with letters, digits, '-' or '_' (at most 64 characters)."
             )
         path = self.directory / f"{name}.json"
+        if path == self.autosave and self._autosave_id != session.id:
+            self._keep_previous_autosave(session)
         atomic_write(path, json.dumps(session.to_dict(), indent=2, ensure_ascii=False) + "\n")
+        if path == self.autosave:
+            self._autosave_id = session.id
         return path
+
+    def _keep_previous_autosave(self, session: GameSession) -> None:
+        """Keep the last game's newest state before another game takes over the autosave."""
+        try:
+            previous = load_game(self.autosave)
+        except FileNotFoundError:
+            return
+        except ValueError:
+            _replace(self.autosave, self.directory / "autosave.damaged")
+            return
+        if previous.id == session.id or not (previous.moves or previous.variations):
+            return
+        archive = self.directory / f"game-{previous.id}.json"
+        if archive.exists() and archive.stat().st_mtime_ns >= self.autosave.stat().st_mtime_ns:
+            return
+        atomic_write(archive, self.autosave.read_text(encoding="utf-8-sig"))
+
+    def latest(self) -> tuple[Path, GameSession] | None:
+        """Find the last game played, falling back to archives if the autosave is unusable."""
+
+        def modified(path: Path) -> int:
+            try:
+                return path.stat().st_mtime_ns
+            except OSError:
+                return 0
+
+        archives = sorted(self.directory.glob("game-*.json"), key=modified, reverse=True)
+        empty = None
+        for path in (self.autosave, *archives):
+            try:
+                game = load_game(path)
+            except (OSError, ValueError):
+                continue
+            if game.moves or game.variations:
+                return path, game
+            empty = empty or (path, game)
+        return empty
+
+    def unfinished(self) -> tuple[Path, GameSession] | None:
+        """Return the last game if it was interrupted before reaching a result."""
+        found = self.latest()
+        if found is None or found[1].result or not (found[1].moves or found[1].variations):
+            return None
+        return found
 
     def archive(self, session: GameSession) -> Path:
         return self.save(session, f"game-{session.id}")

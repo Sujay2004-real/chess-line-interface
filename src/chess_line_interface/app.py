@@ -34,12 +34,20 @@ from .screens import (
     LoadScreen,
     NewGameScreen,
     PromotionScreen,
+    ResumeScreen,
     ThemeScreen,
 )
 from .storage import GameStore, load_game
 from .themes import THEMES, get_color_theme
 from .time_controls import ClockMode, parse_control
-from .widgets import BoardFrame, ChessBoard, ClockCard, MoveHistory, material_summary
+from .widgets import (
+    BoardFrame,
+    ChessBoard,
+    ClockCard,
+    MoveHistory,
+    MoveInput,
+    material_summary,
+)
 
 
 class ChessApp(AnalysisMode, App[None]):
@@ -154,7 +162,9 @@ class ChessApp(AnalysisMode, App[None]):
                 yield AnalysisLines(id="analysis-lines")
                 yield MoveHistory(id="score-sheet")
         yield Static("Select a time format, then make your move.", id="activity", markup=False)
-        yield Input(placeholder="Your move: e4, Nf3, O-O...   /help for commands", id="move-input")
+        yield MoveInput(
+            placeholder="Your move: e4, Nf3, O-O...   /help for commands", id="move-input"
+        )
         yield Footer()
 
     def on_mount(self) -> None:
@@ -165,7 +175,7 @@ class ChessApp(AnalysisMode, App[None]):
         self.set_interval(5, self._periodic_save)
         self.main_query("#move-input", Input).focus()
         if self.show_setup:
-            self.call_after_refresh(self.action_new_game)
+            self.call_after_refresh(self._offer_resume)
         elif self.game.result:
             self.say(f"{self.game.result.score} / {self.game.result.reason}. F3 to review.")
         elif self.game.computer is not None and self.stockfish is None:
@@ -433,7 +443,6 @@ class ChessApp(AnalysisMode, App[None]):
         text = event.value.strip()
         if not text:
             return
-        event.input.value = ""
         try:
             if text.startswith("/"):
                 self.run_command(text[1:])
@@ -591,8 +600,10 @@ class ChessApp(AnalysisMode, App[None]):
         if command in {"start", "resume"}:
             self.action_live()
             self._start_game()
+            self._persist()
         elif command == "pause":
             self.game.pause()
+            self._persist()
             self.say("Paused · F2 to resume")
         elif command == "new":
             if argument:
@@ -745,6 +756,21 @@ class ChessApp(AnalysisMode, App[None]):
             self._new_game,
         )
 
+    def _offer_resume(self) -> None:
+        """Offer the interrupted game first, then fall through to a new one."""
+        unfinished = self.store.unfinished()
+        if unfinished is None:
+            self.action_new_game()
+            return
+
+        def choose(path: Path | None) -> None:
+            if path is None:
+                self.action_new_game()
+            else:
+                self._load_game(path)
+
+        self.push_screen(ResumeScreen(*unfinished), choose)
+
     def _new_game(self, selection: NewGameOptions | None) -> None:
         if selection is None:
             return
@@ -762,9 +788,8 @@ class ChessApp(AnalysisMode, App[None]):
         except ValueError as exc:
             self.say(str(exc), error=True)
             return
-        if self.game.clock.started or self.game.moves or self.game.variations:
-            if not self._persist(archive=True):
-                return
+        if not self._persist(archive=True):
+            return
         self._cancel_computer()
         self._reset_analysis()
         self.game = game
@@ -921,8 +946,13 @@ class ChessApp(AnalysisMode, App[None]):
             except (OSError, ValueError) as exc:
                 self.say(f"Theme applied, but could not save the preference: {exc}", error=True)
 
+    @property
+    def _has_progress(self) -> bool:
+        return bool(self.game.clock.started or self.game.moves or self.game.variations)
+
     def _persist(self, *, archive: bool = False) -> bool:
-        if not self.auto_save:
+        # An untouched board must never replace the autosave of a real game.
+        if not self.auto_save or not self._has_progress:
             return True
         try:
             self.store.save(self.game)
@@ -965,7 +995,7 @@ class ChessApp(AnalysisMode, App[None]):
             return
         try:
             game = load_game(path)
-            if (self.game.moves or self.game.clock.started) and not self._persist(archive=True):
+            if not self._persist(archive=True):
                 return
             self._cancel_computer()
             self._reset_analysis()
@@ -1005,7 +1035,7 @@ class ChessApp(AnalysisMode, App[None]):
     def on_unmount(self) -> None:
         self._cancel_computer()
         self._reset_analysis()
-        if not self._quit_requested and self.auto_save:
+        if not self._quit_requested and self.auto_save and self._has_progress:
             if self.game.clock.can_pause:
                 self.game.pause()
             try:

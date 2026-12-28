@@ -140,6 +140,7 @@ ModalScreen { align: center middle; background: $background 85%; }
 #game-review-summary { height: auto; }
 #key-moments { height: auto; max-height: 12; margin-top: 1; }
 #promotion-dialog, #confirm-dialog { width: 66; }
+#resume-summary { height: auto; color: $accent; margin-bottom: 1; }
 #load-dialog { max-height: 80%; }
 #save-list { height: auto; max-height: 16; margin: 1 0; }
 #theme-dialog { width: 66; height: 22; }

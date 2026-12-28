@@ -90,6 +90,11 @@ Games autosave after moves, on relevant actions, and every five seconds during
 play. Closing with **Ctrl+Q** saves first. Each game also has an archive named
 `game-<id>.json`; starting another game preserves that archive.
 
+If the last game has no result, because you quit or the app or computer stopped,
+the next launch offers to **resume** it. It opens paused, with at most the last five
+seconds of clock time missing. Choose **New game** to leave it for later; it stays
+under **Load**. A launch option that sets up a game, such as `--time`, skips the offer.
+
 ```text
 /save evening
 /load evening
