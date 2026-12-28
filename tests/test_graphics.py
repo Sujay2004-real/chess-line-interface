@@ -150,7 +150,6 @@ async def test_the_mouse_only_redraws_what_changed(tmp_path, monkeypatch):
     game.start()
     app = ChessApp(game, show_setup=False, auto_save=False, data_dir=tmp_path, renderer="sixel")
     async with app.run_test(size=(120, 44)) as pilot:
-        await pilot.pause(0.2)
         written = []
         monkeypatch.setattr(app._driver, "write", written.append)
         board, sheet = app.query_one(ChessBoard), app.query_one(MoveHistory)
@@ -163,6 +162,12 @@ async def test_the_mouse_only_redraws_what_changed(tmp_path, monkeypatch):
 
         def mouse(event, x, y, button=0):
             app.post_message(event(None, x, y, 0, 0, button, False, False, False, x, y))
+
+        app.refresh()
+        for _ in range(100):  # A slow computer is still drawing the first screen.
+            await pilot.pause(0.1)
+            if not pictures() and board.picture.can_draw:
+                break
 
         # Moving over the board and the panel, then dragging from the panel over the board.
         for x in range(2, 118, 4):
