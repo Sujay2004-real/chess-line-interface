@@ -169,6 +169,8 @@ you see:
 - Stockfish's **top three lines** above the move history. On compact terminals,
   choose **Show moves** if the list is hidden.
 
+[![Analysis with the evaluation bar, best move, and engine lines](media/analysis.png)](media/analysis.png)
+
 Step through the game with **Ctrl+Left/Right**, or play any move to explore it.
 New moves go into a variation named `analysis-1`, `analysis-2`, and so on, so your
 actual game never changes. Press **F10** again to turn analysis off, or **F3** to
