@@ -11,6 +11,7 @@ you from a fresh clone to a pull request.
 - [Update the visual documentation](#update-the-visual-documentation)
 - [Build the optional Rust core](#build-the-optional-rust-core)
 - [Release a new version](#release-a-new-version)
+- [Propose a change](#propose-a-change)
 
 ## Report a bug or suggest an idea
 
@@ -78,9 +79,6 @@ publishes it to PyPI straight away; see [Release a new version](#release-a-new-v
 CI runs the tests on Windows, macOS, and Linux with Python 3.11 and 3.14, and tests
 the Rust core on all three systems.
 
-By contributing, you agree that your changes are released under
-[GPL-3.0-or-later](LICENSE).
-
 ## Write tests
 
 Run one file with `pytest tests/test_clocks.py`, or matching tests with
@@ -99,13 +97,12 @@ Run one file with `pytest tests/test_clocks.py`, or matching tests with
 | Path | Responsibility |
 | --- | --- |
 | `src/chess_line_interface/time_controls.py` | Presets and custom clock parser |
-| `src/chess_line_interface/clock.py` | Monotonic clocks, stages, and clock persistence |
-| `src/chess_line_interface/game.py` | Legal play, results, review, and variations |
 | `src/chess_line_interface/formats.py` | Standard, Chess960, and computer game options |
 | `src/chess_line_interface/move_validation.py` | Move parsing and illegal-move explanations |
 | `src/chess_line_interface/draw_rules.py` | Draw claims and dead positions |
-| `src/chess_line_interface/engine.py` | The optional Stockfish opponent |
 | `src/chess_line_interface/native.py` | Loading the optional Rust library |
+| `src/chess_line_interface/clock.py` | Monotonic clocks, stages, and clock persistence |
+| `src/chess_line_interface/game.py` | Legal play, results, review, and variations |
 | `src/chess_line_interface/storage.py` | Atomic JSON saves, theme preferences, and PGN import/export |
 | `src/chess_line_interface/paths.py` | Save and tools folders for installed and project copies |
 | `src/chess_line_interface/themes.py` | Shared interface and board color palettes |
@@ -196,8 +193,15 @@ repository `chess-line-interface`, workflow `release.yml`, environment `pypi`. N
 token is stored. Renaming any of these means updating the publisher on PyPI. If the
 default branch is renamed, update the branch in `release.yml`.
 
-To build locally, run `python -m build`. Build artifacts go into `dist/`. Keep
-`.venv/`, `.cli-tools/`, `.cli-games/`, and local caches out of commits and source
-archives. When changing the portable terminal version, update its URLs, byte lengths,
-and SHA-256 hashes from the official release, exercise setup again, and update the
-validation record.
+To build locally, run `python -m build`. Build artifacts go into `dist/`. Keep `.venv/`, `.cli-tools/`, `.cli-games/`, and
+local caches out of commits and source archives. When changing the portable
+terminal version, update its URLs, byte lengths, and SHA-256 hashes from the
+official release, exercise setup again, and update the validation record.
+
+## Propose a change
+
+For a behavior change, explain the player-visible problem and add a focused
+test when it protects clock correctness, chess rules, persistence, or input.
+Keep changes focused on local play in the terminal.
+
+Changes are contributed under GPL-3.0-or-later.
