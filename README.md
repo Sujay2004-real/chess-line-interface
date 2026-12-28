@@ -77,8 +77,7 @@ installed `chess-line` command; from a project copy, use `.\play.cmd` or
 
 *A 24-second app-rendered walkthrough with the actual PNG image layer. It shows the
 application's layout and interactions; it is not a recording of a desktop
-terminal. Analysis and game review arrive in the [next release](#whats-next).
-[View the still image](docs/media/demo-still.png).*
+terminal. [View the still image](docs/media/demo-still.png).*
 
 | Pick your pace | Fit your terminal |
 | :---: | :---: |
@@ -95,9 +94,9 @@ terminal. Analysis and game review arrive in the [next release](#whats-next).
 | Standard chess rules | Castling, en passant, underpromotion, checkmate, stalemate, and draw handling |
 | Chess960 | Any of the 960 starting positions, by number or at random, with Chess960 castling |
 | Play the computer | An optional offline Stockfish opponent at three difficulty levels |
-| Analyze and review | An evaluation bar, best moves, hints, and a game review that finds blunders, using Stockfish *(next release)* |
+| Analyze and review | An evaluation bar, best moves, hints, and a game review that finds blunders, using Stockfish |
 | Save the game | Autosave, named JSON saves, and PGN import/export |
-| Pick up where you left off | After quitting or a crash, the next launch offers to resume your unfinished game *(next release)* |
+| Pick up where you left off | After quitting or a crash, the next launch offers to resume your unfinished game |
 | Explore another line | Replay moves and create untimed variations while preserving the original game |
 
 Play locally against another person, or use the optional Stockfish opponent.
@@ -135,8 +134,6 @@ the inaccuracies, mistakes, and blunders. Everything runs offline.
 | See who is winning | Find the mistakes |
 | :---: | :---: |
 | [![Analysis of a famous game: an evaluation bar, the best move, and three engine lines](docs/media/analysis.png)](docs/media/analysis.png) | [![Game review with each player's accuracy and the moves that hurt most](docs/media/game-review.png)](docs/media/game-review.png) |
-
-*Not in version 0.2.1. To use it today, [run the project copy](#run-without-installing).*
 
 ## Play Chess960
 
@@ -241,15 +238,11 @@ Use `/save evening` and `/export evening` to keep a game, or launch with
 
 ## What's next
 
-**Finished, and coming in the next release.** `pipx` installs version 0.2.1, which does
-not have these yet. [Run the project copy](#run-without-installing) to try them now.
-
-- **Resuming unfinished games** after quitting or a crash.
-- **Analysis, hints, and game review** with Stockfish.
-
-**In progress**
+These are being built and are **not in version 0.3.0**:
 
 - **Lichess** — online games and puzzles. ([#6](https://github.com/Sujay2004-real/chess-line-interface/pull/6))
+- **One-command install** — the app, Python, and Stockfish together.
+- **Richer graphics** — a sharper, livelier board and a home screen.
 
 Have another idea? [Suggest a feature](https://github.com/Sujay2004-real/chess-line-interface/issues/new/choose).
 

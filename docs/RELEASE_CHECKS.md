@@ -1,5 +1,20 @@
 # Release checks
 
+## 0.3.0
+
+Checked on **Linux with Python 3.13**, 2026-12-28. The release workflow also runs
+the full suite on Windows, macOS, and Linux before it publishes.
+
+- **319 tests passed** with one skip, the Rust parity test. This includes full games
+  against a real **Stockfish 16**, and a game in a real terminal that is killed
+  partway and resumed.
+- The built wheel was installed into its own environment. In a terminal session the
+  installed `chess-line` command played `e4` and `e5`, was killed, offered to resume
+  that game on the next launch, and then analyzed the position with Stockfish.
+- `twine check --strict` passed. The README images and demo were rebuilt from 0.3.0.
+
+Not checked for this release: PNG graphics in a desktop terminal.
+
 ## 0.2.1
 
 Checked on **Linux with Python 3.13**, 2026-12-28. The release workflow also runs
