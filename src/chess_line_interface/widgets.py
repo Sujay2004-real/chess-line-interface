@@ -12,7 +12,7 @@ from textual.containers import Vertical
 from textual.geometry import Size
 from textual.message import Message
 from textual.widget import Widget
-from textual.widgets import Digits, OptionList, Static
+from textual.widgets import Digits, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from .artwork import image_widget, piece_text_color, square_blocks, square_png
@@ -366,6 +366,20 @@ class MoveHistory(OptionList):
             else:
                 self.call_after_refresh(self.scroll_to_highlight)
             self._ply = ply
+
+
+class MoveInput(Input):
+    """Submit on Enter in key order, so fast typing never runs into the next move."""
+
+    async def _on_key(self, event: events.Key) -> None:
+        if event.key != "enter":
+            await super()._on_key(event)
+            return
+        # Textual runs an Enter binding only after keys that are already queued.
+        event.stop()
+        event.prevent_default()
+        await self.action_submit()
+        self.value = ""
 
 
 def material_summary(

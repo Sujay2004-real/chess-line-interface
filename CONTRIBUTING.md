@@ -92,6 +92,12 @@ game finds it. To test the Python suite against a specific build, set
 `CHESS_LINE_NATIVE_LIBRARY` to its path before running `pytest`; the Chess960
 tests then compare all 960 positions with python-chess. CI does this on every OS.
 
+## Test full games
+
+`tests/test_full_games.py` plays complete games, including one in a real terminal
+that is killed partway and resumed. To also play full games against Stockfish, set
+`CHESS_LINE_STOCKFISH` to its path before running `pytest`. CI does this on every OS.
+
 ## Release a new version
 
 In one pull request:

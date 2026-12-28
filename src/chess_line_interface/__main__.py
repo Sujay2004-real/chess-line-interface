@@ -14,7 +14,7 @@ from .formats import FORMATS
 from .game import GameSession
 from .native import backend_name
 from .paths import games_directory
-from .storage import load_game
+from .storage import GameStore, load_game
 from .terminal_setup import (
     SetupError,
     desktop_blocker,
@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--load", type=Path, metavar="FILE", help="Open a JSON save or PGN file.")
-    source.add_argument("--resume", action="store_true", help="Open the latest autosave.")
+    source.add_argument("--resume", action="store_true", help="Open the last game you played.")
     source.add_argument(
         "--fen", metavar="FEN", help="Begin from a valid position in the chosen format."
     )
@@ -175,7 +175,13 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error(
                     "A saved game keeps its original format; omit the variant/index options."
                 )
-            game = load_game(args.load or args.data_dir / "autosave.json")
+            if args.load:
+                game = load_game(args.load)
+            else:
+                latest = GameStore(args.data_dir).latest()
+                if latest is None:
+                    parser.error(f"No saved game to resume in {args.data_dir}.")
+                game = latest[1]
         else:
             if args.fen is not None and args.chess960_position is not None:
                 parser.error("Choose a FEN or a Chess960 starting index, not both.")
