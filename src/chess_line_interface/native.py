@@ -8,7 +8,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from .terminal_setup import tools_directory
+from .paths import tools_directory
 
 ABI_VERSION = 1
 
