@@ -10,14 +10,14 @@ you from a fresh clone to a pull request.
 - [Project structure](#project-structure)
 - [Update the visual documentation](#update-the-visual-documentation)
 - [Build the optional Rust core](#build-the-optional-rust-core)
-- [Build a release](#build-a-release)
+- [Release a new version](#release-a-new-version)
 
 ## Report a bug or suggest an idea
 
 Open an [issue](https://github.com/Sujay2004-real/chess-line-interface/issues/new/choose)
 and choose a form. For a bug, include the launch command, your operating system and
 terminal, and the moves that led to it. For a graphics or setup problem, also paste
-the output of `python play.py --doctor`.
+the output of `chess-line --doctor`.
 
 For a large change, open an issue before you write the code, so we can agree on the
 approach first. Small fixes can go straight to a pull request.
@@ -55,8 +55,9 @@ the game falls back to python-chess without the Rust library.
 1. Create a branch: `git switch -c fix-clock-display`.
 2. Make one focused change. Unrelated fixes are easier to review separately.
 3. Add a test when the change affects chess rules, clocks, saves, or input.
-4. Update the guide in `docs/` if players will notice the change, and add a line to
-   [CHANGELOG.md](CHANGELOG.md).
+4. Update the guide in `docs/` if players will notice the change, and add a line under
+   `## Unreleased` at the top of [CHANGELOG.md](CHANGELOG.md). Create that heading if
+   it is missing.
 5. Run the same checks as CI:
 
    ```sh
@@ -70,6 +71,9 @@ the game falls back to python-chess without the Rust library.
 6. Push the branch to your fork and open a pull request against the default branch.
    Describe the problem a player would see and how you checked the fix. For a
    visible change, include a screenshot and the terminal size.
+
+Leave `__version__` alone unless the pull request is a release. Merging a new version
+publishes it to PyPI straight away; see [Release a new version](#release-a-new-version).
 
 CI runs the tests on Windows, macOS, and Linux with Python 3.11 and 3.14, and tests
 the Rust core on all three systems.
@@ -88,7 +92,7 @@ Run one file with `pytest tests/test_clocks.py`, or matching tests with
   same event loop as the real application without needing a terminal.
 - **Computer play:** use the scripted engine in `tests/fixtures/fake_uci.py`, so that
   tests do not depend on an installed Stockfish.
-- **Saves:** write to `tmp_path`, never to the real `.cli-games/` folder.
+- **Saves:** write to `tmp_path`, never to your real saves folder.
 
 ## Project structure
 
@@ -177,8 +181,8 @@ In one pull request:
 
 1. Change `__version__` in `src/chess_line_interface/__init__.py`. Nothing else
    stores the version.
-2. Add a `## X.Y.Z — YYYY-MM-DD` section at the top of `CHANGELOG.md`. It becomes
-   the release notes.
+2. Rename `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z — YYYY-MM-DD`, or add that
+   section at the top. It becomes the release notes.
 
 Merging it runs `.github/workflows/release.yml`, which tests on every OS, publishes
 to [PyPI](https://pypi.org/project/chess-line-interface/), and then creates the tag
@@ -192,7 +196,8 @@ repository `chess-line-interface`, workflow `release.yml`, environment `pypi`. N
 token is stored. Renaming any of these means updating the publisher on PyPI. If the
 default branch is renamed, update the branch in `release.yml`.
 
-To build locally, run `python -m build`. Build artifacts go into `dist/`. Keep `.venv/`, `.cli-tools/`, `.cli-games/`, and
-local caches out of commits and source archives. When changing the portable
-terminal version, update its URLs, byte lengths, and SHA-256 hashes from the
-official release, exercise setup again, and update the validation record.
+To build locally, run `python -m build`. Build artifacts go into `dist/`. Keep
+`.venv/`, `.cli-tools/`, `.cli-games/`, and local caches out of commits and source
+archives. When changing the portable terminal version, update its URLs, byte lengths,
+and SHA-256 hashes from the official release, exercise setup again, and update the
+validation record.

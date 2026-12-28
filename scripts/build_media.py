@@ -62,7 +62,7 @@ def cover(board: Image.Image, destination: Path) -> None:
               >PNG pieces / real clocks / local play</text>
         <rect x="54" y="468" width="755" height="69" rx="10" fill="#203428" stroke="#3B5543"/>
         <text x="80" y="512" fill="{GOLD}" font-size="25">&gt;</text>
-        <text x="116" y="512" fill="{CREAM}" font-size="25">python play.py --time "3+2"</text>
+        <text x="116" y="512" fill="{CREAM}" font-size="25">chess-line --time "3+2"</text>
         <text x="56" y="599" fill="#9BB5A2" font-size="19">WINDOWS / macOS / LINUX</text>
         <text x="540" y="599" fill="#9BB5A2" font-size="19">PYTHON 3.11+</text>
       </g>
