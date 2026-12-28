@@ -1,5 +1,6 @@
 import chess
 import pytest
+from textual.events import Key
 from textual.widgets import Button, Input, Select
 
 from chess_line_interface.app import ChessApp
@@ -144,3 +145,14 @@ async def test_modal_does_not_allow_an_unrelated_game_action(time_source, tmp_pa
         await pilot.press("f2", "f1", "f4", "f2")
         assert type(app.screen).__name__ == "HelpScreen"
         assert app.game.clock.running
+
+
+async def test_moves_typed_faster_than_the_app_responds_are_all_played(time_source, tmp_path):
+    app = app_for(time_source, tmp_path)
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.press("f2")
+        for character in "e4\re5\rNf3\r":
+            app.post_message(Key("enter" if character == "\r" else character, character))
+        await pilot.pause()
+        await pilot.pause(0.2)
+        assert [move.san for move in app.game.moves] == ["e4", "e5", "Nf3"]

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Unfinished games come back.** If the game is closed or crashes before a
+  result, the next launch offers to resume it, with its moves, clocks, and
+  variations. Starting a new game instead keeps the old one under Load.
+
+### Fixed
+
+- Moves typed faster than the app responds are now played one by one. Before,
+  the next move could run into the previous one and both were rejected.
+- Opening the app and quitting without playing no longer replaces the last
+  autosave with an empty board.
+- `--resume` uses the newest saved copy of a game when the autosave is damaged.
+- Saving retries when another Windows program briefly holds the file open.
+
 ## 0.2.0 — 2026-12-20
 
 ### New

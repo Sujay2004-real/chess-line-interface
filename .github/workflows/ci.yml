@@ -58,3 +58,39 @@ jobs:
           esac
           export CHESS_LINE_NATIVE_LIBRARY="$PWD/build/native/$library"
           pytest -q
+
+  full-games:
+    name: Full games against Stockfish (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      STOCKFISH_ZIP: https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-windows-x86-64-avx2.zip
+      STOCKFISH_SHA256: 92a77f8d8116b4331696eeb7b232bd03db30d6641a6ce1be1759478b8931d28b
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -e ".[dev]"
+      - name: Install Stockfish
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              curl -sSLf --retry 3 -o stockfish.zip "$STOCKFISH_ZIP"
+              echo "$STOCKFISH_SHA256 *stockfish.zip" | sha256sum -c -
+              unzip -q stockfish.zip -d "$RUNNER_TEMP"
+              engine=$(cygpath -m "$RUNNER_TEMP/stockfish/stockfish-windows-x86-64-avx2.exe") ;;
+            macOS)
+              brew install stockfish
+              engine=$(command -v stockfish) ;;
+            *)
+              sudo apt-get update && sudo apt-get install -y stockfish
+              engine=/usr/games/stockfish ;;
+          esac
+          echo "CHESS_LINE_STOCKFISH=$engine" >> "$GITHUB_ENV"
+      - run: pytest -q -rs --durations=0 tests/test_full_games.py
