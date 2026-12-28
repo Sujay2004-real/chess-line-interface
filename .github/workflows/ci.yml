@@ -95,3 +95,67 @@ jobs:
           esac
           echo "CHESS_LINE_STOCKFISH=$engine" >> "$GITHUB_ENV"
       - run: pytest -q -rs --durations=0 tests/test_full_games.py
+
+  installer:
+    name: One-command install (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows PowerShell 5.1, os: windows-latest, shell: powershell }
+          - { name: PowerShell 7 with its own Python, os: windows-latest, shell: pwsh, python: only-managed }
+          - { name: macOS, os: macos-latest, shell: sh }
+          - { name: macOS with its own Python, os: macos-latest, shell: sh, python: only-managed }
+          - { name: Linux with its own Python, os: ubuntu-latest, shell: sh, python: only-managed }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      UV_PYTHON_PREFERENCE: ${{ matrix.python || 'managed' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install build
+      - run: python -m build --wheel
+      # Twice: the second run is an update. Piped, exactly as the README command runs it.
+      - name: Install (Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $env:CHESS_LINE_PACKAGE = (Get-Item dist\*.whl).FullName
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          if ((chess-line --version) -notlike 'Chess Line Interface *') { throw 'Not on PATH here.' }
+      - name: Install (PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $env:CHESS_LINE_PACKAGE = (Get-Item dist\*.whl).FullName
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          if ((chess-line --version) -notlike 'Chess Line Interface *') { throw 'Not on PATH here.' }
+      - name: Install (macOS and Linux)
+        if: matrix.shell == 'sh'
+        shell: bash
+        run: |
+          export CHESS_LINE_PACKAGE="$(ls "$PWD"/dist/*.whl)"
+          sh < install.sh
+          sh < install.sh
+      - name: A new Windows terminal finds the game
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $user = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($user -split ';') -notcontains "$HOME\.local\bin") { throw "User PATH: $user" }
+      - name: The installed game finds its own Stockfish
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$HOME/.local/bin/chess-line" --doctor | tee doctor.txt
+          grep -E '^Stockfish: .*stockfish-19' doctor.txt
+          engine="$(sed -n 's/^Stockfish: //p' doctor.txt | tr -d '\r')"
+          echo "CHESS_LINE_STOCKFISH=$engine" >> "$GITHUB_ENV"
+      - run: python -m pip install -e ".[dev]"
+      - name: Play a full game with that Stockfish
+        run: pytest -q -rs tests/test_full_games.py

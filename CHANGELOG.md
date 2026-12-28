@@ -4,6 +4,11 @@
 
 ### New
 
+- **Install everything with one command.** One line in PowerShell, or in a macOS or
+  Linux terminal, installs the game, Python if it is missing, and Stockfish. Running
+  it again updates.
+- **Stockfish setup.** `chess-line --setup-stockfish` downloads the official
+  Stockfish 19 for your computer and verifies it. The game then finds it by itself.
 - **Analysis mode.** F10 shows an evaluation bar, the best move, and Stockfish's
   top three lines for any position. Play a move to explore it without changing
   the actual game.

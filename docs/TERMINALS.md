@@ -2,9 +2,40 @@
 
 [Back to the project](../README.md) · [Playing](PLAYING.md) · [Time controls](TIME_CONTROLS.md) · [Terminal setup](TERMINALS.md)
 
-Requires **Python 3.11+** and an interactive terminal. Start from PowerShell,
+The [one-command installer](#the-one-command-installer) sets up everything. Other ways of
+installing require **Python 3.11+**. Either way, use an interactive terminal. Start from PowerShell,
 Command Prompt, macOS Terminal, or your usual Linux terminal. Use at
 least **80 columns × 24 rows**; **120 × 44** or larger gives the board and clocks more room.
+
+## The one-command installer
+
+```powershell
+irm https://raw.githubusercontent.com/Sujay2004-real/chess-line-interface/HEAD/install.ps1 | iex
+```
+
+```sh
+curl -LsSf https://raw.githubusercontent.com/Sujay2004-real/chess-line-interface/HEAD/install.sh | sh
+```
+
+The first is for Windows PowerShell, the second for macOS and Linux. Each one:
+
+1. Downloads [uv](https://github.com/astral-sh/uv), checks its SHA-256, and removes it afterwards.
+2. Installs the latest game from PyPI into its own environment. It uses your Python
+   3.11–3.14 if there is one, and otherwise downloads a private copy.
+3. Runs `chess-line --setup-stockfish`. This keeps a working `stockfish` that is already on
+   your PATH, or downloads the official Stockfish 19 (about 78 MB) and checks its
+   size and SHA-256.
+
+It adds the `chess-line` command to `~/.local/bin` and that folder to your PATH if
+needed. Run it again to update; close the game first on Windows. From Command Prompt, use
+`powershell -c "irm https://raw.githubusercontent.com/Sujay2004-real/chess-line-interface/HEAD/install.ps1 | iex"`.
+
+Stockfish downloads cover Windows, macOS, and Linux on x64 and ARM64. If only that step
+fails, the game still installs; retry with `chess-line --setup-stockfish`.
+
+**To remove it**, delete `chess-line` and `chess-line-interface` from `~/.local/bin`
+(`%USERPROFILE%\.local\bin` on Windows), then the `runtime` and `tools` folders in the
+[data folder](#where-the-files-go). Your saved games are in `games` beside them.
 
 ## Large PNG pieces
 
@@ -62,7 +93,7 @@ only with the corresponding supported protocol. Explicit renderer choices and
 
 | Symptom | Next step |
 | --- | --- |
-| `python` or `python3` is missing | Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/), then reopen your terminal |
+| `python` or `python3` is missing | Use the [one-command installer](#the-one-command-installer), or install Python 3.11 or newer from [python.org](https://www.python.org/downloads/), then reopen your terminal |
 | First setup cannot reach the internet | Retry online; use `--setup-terminal` ahead of time to prepare the companion terminal |
 | You want to play without opening another window | Use `chess-line --no-terminal-setup` or `chess-line --ascii` |
 | The companion window cannot start | Run `chess-line --doctor`; inspect `terminal-launch.log` in the tools folder and use text mode while investigating |
@@ -75,7 +106,7 @@ only with the corresponding supported protocol. Explicit renderer choices and
 
 | Folder | Purpose |
 | --- | --- |
-| Tools | Verified companion terminal, its game configuration, and startup log |
+| Tools | Stockfish, the verified companion terminal, its game configuration, and startup log |
 | Games | Local saves, PGN exports, and the remembered theme |
 
 The installed `chess-line` command keeps both in your user account's data folder:

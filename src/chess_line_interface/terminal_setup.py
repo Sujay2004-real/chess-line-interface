@@ -131,7 +131,7 @@ def find_terminal(root: Path) -> Terminal | None:
                 text=True,
                 errors="replace",
                 timeout=5,
-                **_background_flags(),
+                **background_flags(),
             )
             version = result.stdout + result.stderr
             match = (
@@ -154,12 +154,18 @@ def find_terminal(root: Path) -> Terminal | None:
     return None
 
 
-def _background_flags() -> dict:
+def background_flags() -> dict:
     return {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
 
 
 def download_verified(
-    url: str, target: Path, size: int, digest: str, progress: Callable[[str], None]
+    url: str,
+    target: Path,
+    size: int,
+    digest: str,
+    progress: Callable[[str], None],
+    *,
+    name: str = "PNG terminal",
 ) -> None:
     """Verify the bytes against the SHA-256 pinned in the application, before extraction."""
     request = urllib.request.Request(
@@ -174,15 +180,15 @@ def download_verified(
                 while chunk := response.read(1024 * 1024):
                     received += len(chunk)
                     if received > size:
-                        raise SetupError("Terminal download exceeded its expected size.")
+                        raise SetupError(f"The {name} download exceeded its expected size.")
                     output.write(chunk)
                     hasher.update(chunk)
                     percent = received * 100 // size
                     if percent >= last_percent + 10:
-                        progress(f"Downloading PNG terminal: {percent}%")
+                        progress(f"Downloading {name}: {percent}%")
                         last_percent = percent
         if received != size or hasher.hexdigest() != digest:
-            raise SetupError("Terminal download failed its integrity check. Please retry setup.")
+            raise SetupError(f"The {name} download failed its integrity check. Please retry.")
     except BaseException:
         if created:
             target.unlink(missing_ok=True)
@@ -196,7 +202,7 @@ def extract_zip(archive: Path, destination: Path) -> None:
     with zipfile.ZipFile(archive) as bundle:
         entries = bundle.infolist()
         if len(entries) > 20_000 or sum(item.file_size for item in entries) > 1024**3:
-            raise SetupError("Terminal archive is unexpectedly large.")
+            raise SetupError("The archive is unexpectedly large.")
         for entry in entries:
             path = PurePosixPath(entry.filename)
             if (
@@ -205,24 +211,24 @@ def extract_zip(archive: Path, destination: Path) -> None:
                 or "\\" in entry.filename
                 or ":" in entry.filename
             ):
-                raise SetupError("Terminal archive contains an unsafe path.")
+                raise SetupError("The archive contains an unsafe path.")
             target = destination.joinpath(*path.parts)
             if not target.resolve().is_relative_to(root):
-                raise SetupError("Terminal archive path leaves the install directory.")
+                raise SetupError("The archive path leaves the install directory.")
             mode = entry.external_attr >> 16
             if entry.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
             elif stat.S_ISLNK(mode):
                 if entry.file_size > 4096:
-                    raise SetupError("Invalid link in terminal archive.")
+                    raise SetupError("The archive contains an invalid link.")
                 link = bundle.read(entry).decode("utf-8")
                 if Path(link).is_absolute() or "\\" in link or ":" in link:
-                    raise SetupError("Terminal archive contains an unsafe link.")
+                    raise SetupError("The archive contains an unsafe link.")
                 if not (target.parent / link).resolve().is_relative_to(root):
-                    raise SetupError("Terminal archive link leaves the install directory.")
+                    raise SetupError("The archive link leaves the install directory.")
                 links.append((target, link))
             elif stat.S_IFMT(mode) not in {0, stat.S_IFREG}:
-                raise SetupError("Terminal archive contains an unsupported file type.")
+                raise SetupError("The archive contains an unsupported file type.")
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with bundle.open(entry) as source, target.open("xb") as output:
@@ -232,7 +238,7 @@ def extract_zip(archive: Path, destination: Path) -> None:
         for target, link in links:
             target.parent.mkdir(parents=True, exist_ok=True)
             if not (target.parent / link).resolve().is_relative_to(root):
-                raise SetupError("Terminal archive contains an unsafe link chain.")
+                raise SetupError("The archive contains an unsafe link chain.")
             target.symlink_to(link)
 
 

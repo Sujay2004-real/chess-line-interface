@@ -17,9 +17,10 @@ In a local two-player game, both humans share the keyboard. No account is needed
 ## Play against the computer
 
 Open **F4 / New Game** and choose **Play vs Computer**. If the engine is missing,
-the dialog shows setup instructions and local play is still available. Install
-[Stockfish](https://stockfishchess.org/download/) separately and add it to PATH,
-or relaunch with `--stockfish PATH`. Then choose your color and difficulty:
+the dialog shows setup instructions and local play is still available. Quit and
+run `chess-line --setup-stockfish` to download the official
+[Stockfish](https://stockfishchess.org/) for your computer, or relaunch with
+`--stockfish PATH` to use your own. Then choose your color and difficulty:
 Easy, Normal, or Hard. To skip the dialog, launch with `--computer black` (you
 play White) or `--computer white` (you play Black), then press **F2** to start.
 

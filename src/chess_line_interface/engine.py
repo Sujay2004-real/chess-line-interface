@@ -13,9 +13,11 @@ from pathlib import Path
 import chess
 import chess.engine
 
+from .stockfish_setup import managed_stockfish
+
 # Stockfish skill level and maximum search seconds for each preset.
 DIFFICULTIES = {"easy": (0, 0.25), "normal": (8, 0.5), "hard": (20, 1.0)}
-MISSING_ENGINE = "Stockfish not found. Install it on PATH or launch with --stockfish PATH."
+MISSING_ENGINE = "Stockfish not found. Quit, then run: chess-line --setup-stockfish"
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,9 @@ class ComputerOpponent:
 
 def find_stockfish(explicit: Path | None = None) -> Path | None:
     if explicit is None:
+        managed = managed_stockfish()
+        if managed:
+            return managed
         located = shutil.which("stockfish")
         return Path(located).absolute() if located else None
     path = explicit.expanduser().absolute()
