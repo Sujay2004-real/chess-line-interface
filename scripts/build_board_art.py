@@ -1,8 +1,8 @@
 """Build the bundled piece and wood artwork.
 
 Install the documentation extra first: python -m pip install -e '.[docs]'.
-The pieces are the Cburnett vector drawings that python-chess ships. The carved set shapes and
-lights them as wood; the flat set keeps the drawings as they are. The wood grain is generated.
+The pieces are the Cburnett vector drawings that python-chess ships. They are shaped and
+lit as wood. The wood grain is generated.
 """
 
 from __future__ import annotations
@@ -83,13 +83,12 @@ def carved(symbol: str) -> Image.Image:
 
 def main() -> None:
     records = {}
-    for style, build in (("carved", carved), ("flat", drawing)):
-        folder = ASSETS / "pieces" / style
-        folder.mkdir(parents=True, exist_ok=True)
-        for symbol in SYMBOLS:
-            path = folder / file_name(symbol)
-            build(symbol).save(path, optimize=True)
-            records[f"{style}/{path.name}"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    folder = ASSETS / "pieces" / "carved"
+    folder.mkdir(parents=True, exist_ok=True)
+    for symbol in SYMBOLS:
+        path = folder / file_name(symbol)
+        carved(symbol).save(path, optimize=True)
+        records[f"carved/{path.name}"] = hashlib.sha256(path.read_bytes()).hexdigest()
     (ASSETS / "pieces" / "sources.json").write_text(
         json.dumps(
             {"source": f"python-chess {chess.__version__}, chess.svg.PIECES", "sha256": records},
@@ -100,7 +99,7 @@ def main() -> None:
     )
     (ASSETS / "wood").mkdir(exist_ok=True)
     for name, seed, rings in (("light", 11, 1.0), ("dark", 12, 1.0), ("frame", 3, 0.8)):
-        # 128 stands for the theme's own color; the grain only makes it lighter or darker.
+        # 128 stands for the wood's own color; the grain only makes it lighter or darker.
         texture = grain(1200, 800, seed, rings)
         shade = (128 + (texture.mean() - texture) * 150).clip(0, 255).astype("uint8")
         Image.fromarray(shade).save(ASSETS / "wood" / f"{name}.jpg", quality=88, optimize=True)

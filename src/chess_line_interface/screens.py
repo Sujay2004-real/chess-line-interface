@@ -357,8 +357,8 @@ class ThemeScreen(ModalScreen[str | None]):
 
     def _option_prompt(self, theme: ColorTheme) -> Text:
         prompt = Text()
-        prompt.append("  ", Style(bgcolor=theme.light_square))
-        prompt.append("  ", Style(bgcolor=theme.dark_square))
+        prompt.append("  ", Style(bgcolor=theme.background))
+        prompt.append("  ", Style(bgcolor=theme.accent))
         prompt.append(f"  {theme.label}", style="bold")
         prompt.append(" / dark" if theme.dark else " / light")
         if theme.id == self.original:

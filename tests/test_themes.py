@@ -4,6 +4,7 @@ import json
 
 import chess
 import pytest
+from PIL import ImageColor
 from textual.widgets import Input, OptionList
 
 from chess_line_interface.app import ChessApp
@@ -16,7 +17,7 @@ from chess_line_interface.widgets import ChessBoard
 
 
 @pytest.mark.parametrize("renderer", ["blocks", "sixel", "kitty"])
-async def test_themes_recolor_live_game_without_changing_position_or_selection(
+async def test_themes_recolor_the_app_but_keep_the_wooden_board_and_the_game(
     tmp_path, time_source, renderer
 ):
     game = GameSession(parse_control("3+2"), now=time_source.now, wall_now=time_source.wall_now)
@@ -41,7 +42,12 @@ async def test_themes_recolor_live_game_without_changing_position_or_selection(
             assert app.screen.styles.background.hex == theme.background
             assert app.query_one("#score-sheet").palette == theme
             if image_widget:
-                looks.add(board.board_png().tobytes())
+                # The same board in every theme, on that theme's background.
+                picture = board.board_png()
+                x, y = board._painter.x, board._painter.y
+                size = board._painter.square * 8
+                looks.add(picture.crop((x, y, x + size, y + size)).tobytes())
+                assert picture.getpixel((0, 0)) == ImageColor.getrgb(theme.background)
             assert board.selected == chess.E7
             assert app.query_one("#move-input", Input).value == "Nf"
             assert game.board.fen() == position
@@ -51,7 +57,7 @@ async def test_themes_recolor_live_game_without_changing_position_or_selection(
             if image_widget and previous_palette != theme:
                 assert image_widget.image is not previous_image
 
-        assert len(looks) == (len(THEMES) if image_widget else 0)
+        assert len(looks) == (1 if image_widget else 0)
         await pilot.press("f6")
         assert board.ascii_pieces
         assert all(symbol in board.render().plain for symbol in "KQRBNPkqrbnp")

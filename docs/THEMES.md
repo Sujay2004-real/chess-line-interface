@@ -3,10 +3,9 @@
 [Back to the project](../README.md) · [Playing](PLAYING.md) ·
 [Time controls](TIME_CONTROLS.md) · [Terminal setup](TERMINALS.md)
 
-Six coordinated color schemes change the interface, board, move highlights,
-clocks, and dialogs together. Each theme stains the
-same wood in its own colors, except High Contrast, which uses flat squares and plain
-pieces. Themes also work with the colored-block and ASCII boards.
+Six coordinated color schemes change the panels, clocks, score sheet, and dialogs
+together. The board is the same maple and walnut in every theme, with the same carved
+pieces and highlights. Themes also work with the colored-block and ASCII boards.
 
 ## Choose your look
 
@@ -17,12 +16,12 @@ the colors you had when you opened the picker.
 
 | Theme ID | Appearance |
 | --- | --- |
-| `walnut` | Dark wood interface, maple and walnut squares, brass accents |
-| `forest` | Dark green interface, cream and green squares, golden accents |
-| `midnight` | Navy interface, cool blue squares, icy blue accents |
-| `plum` | Violet interface, lavender squares, lilac accents |
-| `parchment` | Light cream interface, brown text, pale oak squares |
-| `high-contrast` | Black interface, bright text, flat gray squares, yellow accents |
+| `walnut` | Dark wood interface, brass accents |
+| `forest` | Dark green interface, golden accents |
+| `midnight` | Navy interface, icy blue accents |
+| `plum` | Violet interface, lilac accents |
+| `parchment` | Light cream interface, brown text |
+| `high-contrast` | Black interface, bright text, yellow accents |
 
 Select directly with `/theme midnight`, or choose at launch:
 
@@ -70,10 +69,11 @@ values. The chart is generated directly from
 - **Accent, accent text, border:** Focus, active controls, and borders.
 - **Button, button hover:** Interactive states.
 - **Error / low time:** Input errors and clocks with little time remaining.
-- **Light/dark squares:** The two board colors.
+- **Light/dark squares:** The two board colors, the same in every theme.
 - **Board frame, inlay:** The wood around the board and clocks, and the lines set into it.
 - **Score sheet, line, text:** The paper that lists the moves.
-- **Selected, last move, cursor, check, legal target:** The board's interaction highlights.
+- **Selected, last move, cursor, check, legal target:** The board's interaction highlights,
+  also the same in every theme.
 
 ## The live picker
 

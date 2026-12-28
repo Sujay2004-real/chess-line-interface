@@ -18,8 +18,8 @@ Bundled artwork and lettering:
 
 - The **Cburnett chess set**, by **Colin M. L. Burnett**, from the vector drawings in
   python-chess. Used under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
-  `scripts/build_board_art.py` renders them as PNGs: unchanged for the flat set, and
-  shaped, stained, and lit as wood for the carved set. The app scales the pieces and draws
+  `scripts/build_board_art.py` renders them as PNGs, shaped, stained, and
+  lit as wood. The app scales the pieces and draws
   them on the board. These artwork adaptations retain that license. See the
   [asset attribution](src/chess_line_interface/assets/pieces/README.md).
 - **Spectral SemiBold**, by Production Type, under the

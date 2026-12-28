@@ -1,7 +1,7 @@
 """Everything the game draws as a picture: the board, the clocks, and the title.
 
-Colors come from the current theme. The bundled wood grain only makes them lighter or darker,
-so every theme gets its own stained board from the same three textures.
+The bundled wood grain is gray and gets its color here. Every theme shares the wood, while the
+paper of the dials and the background around the pictures follow the theme.
 """
 
 from __future__ import annotations
@@ -45,14 +45,14 @@ def _asset(*path: str):
     return files("chess_line_interface").joinpath("assets", *path)
 
 
-@lru_cache(maxsize=24)
-def piece_png(symbol: str, flat: bool = False) -> Image.Image:
+@lru_cache(maxsize=12)
+def piece_png(symbol: str) -> Image.Image:
     """Load artwork through package resources, including in an installed wheel."""
     if symbol not in "KQRBNPkqrbnp" or not symbol:
         raise ValueError(f"Unknown piece: {symbol!r}")
     name = f"{'w' if symbol.isupper() else 'b'}{symbol.upper()}.png"
     with (
-        _asset("pieces", "flat" if flat else "carved", name).open("rb") as stream,
+        _asset("pieces", "carved", name).open("rb") as stream,
         Image.open(stream) as original,
     ):
         return original.convert("RGBA")
@@ -195,14 +195,10 @@ class BoardPainter:
         color = color or (self.theme.light_square if light else self.theme.dark_square)
         key = (square, color)
         if key not in self._tiles:
-            if self.theme.flat:
-                tile = Image.new("RGB", (size, size), color)
-            else:
-                left = (file * 37 + rank * 59) % 101 * (size * 5) // 100
-                top = (file * 71 + rank * 23) % 101 * (size * 3) // 100
-                wood = self._woods[light].crop((left, top, left + size, top + size))
-                tile = _stain(wood, shade(color, 0.95 + (file * 5 + rank * 3) % 7 / 70))
-            self._tiles[key] = tile
+            left = (file * 37 + rank * 59) % 101 * (size * 5) // 100
+            top = (file * 71 + rank * 23) % 101 * (size * 3) // 100
+            wood = self._woods[light].crop((left, top, left + size, top + size))
+            self._tiles[key] = _stain(wood, shade(color, 0.95 + (file * 5 + rank * 3) % 7 / 70))
         return self._tiles[key]
 
     def _base(self, flipped: bool) -> Image.Image:
@@ -215,18 +211,15 @@ class BoardPainter:
         image = Image.new("RGB", (self.width, self.height), theme.background)
         left, top = self.x - margin, self.y - margin
         side = size + 2 * margin
-        if theme.flat:
-            frame = Image.new("RGB", (side, side), theme.frame)
-        else:
-            # The side rails run their grain upwards and meet the others in mitred corners.
-            plank = _stain(_fit(_texture("frame"), side, side), theme.frame)
-            frame = plank.copy()
-            rails = Image.new("L", (side, side), 0)
-            middle = side // 2
-            draw = ImageDraw.Draw(rails)
-            draw.polygon([(0, 0), (middle, middle), (0, side)], fill=255)
-            draw.polygon([(side, 0), (middle, middle), (side, side)], fill=255)
-            frame.paste(plank.transpose(Image.Transpose.ROTATE_90), (0, 0), rails)
+        # The side rails run their grain upwards and meet the others in mitred corners.
+        plank = _stain(_fit(_texture("frame"), side, side), theme.frame)
+        frame = plank.copy()
+        rails = Image.new("L", (side, side), 0)
+        middle = side // 2
+        draw = ImageDraw.Draw(rails)
+        draw.polygon([(0, 0), (middle, middle), (0, side)], fill=255)
+        draw.polygon([(side, 0), (middle, middle), (side, side)], fill=255)
+        frame.paste(plank.transpose(Image.Transpose.ROTATE_90), (0, 0), rails)
         draw = ImageDraw.Draw(frame)
         draw.rectangle(
             (0, 0, side - 1, side - 1), outline=shade(theme.frame, 1.6), width=max(1, margin // 16)
@@ -242,8 +235,7 @@ class BoardPainter:
         image.paste(frame, (left, top))
         for square in chess.SQUARES:
             image.paste(self._tile(square), self.corner(square, flipped))
-        if not theme.flat:
-            image.paste(_lit(image.crop((left, top, left + side, top + side))), (left, top))
+        image.paste(_lit(image.crop((left, top, left + side, top + side))), (left, top))
         self._draw_coordinates(image, flipped)
         return image
 
@@ -270,17 +262,16 @@ class BoardPainter:
         if symbol not in self._sprites:
             size, pad = self.square, self.pad
             inset = max(1, round(size * 0.03))
-            piece = piece_png(symbol, self.theme.flat).resize(
+            piece = piece_png(symbol).resize(
                 (max(1, size - 2 * inset),) * 2, Image.Resampling.LANCZOS
             )
             sprite = Image.new("RGBA", (size + 2 * pad,) * 2, (10, 5, 2, 0))
-            if not self.theme.flat:
-                shadow = Image.new("L", sprite.size, 0)
-                shadow.paste(
-                    piece.getchannel("A"), (pad + inset + size // 16, pad + inset + size // 13)
-                )
-                shadow = shadow.filter(ImageFilter.GaussianBlur(size / 24))
-                sprite.putalpha(shadow.point([round(value * 0.6) for value in range(256)]))
+            shadow = Image.new("L", sprite.size, 0)
+            shadow.paste(
+                piece.getchannel("A"), (pad + inset + size // 16, pad + inset + size // 13)
+            )
+            shadow = shadow.filter(ImageFilter.GaussianBlur(size / 24))
+            sprite.putalpha(shadow.point([round(value * 0.6) for value in range(256)]))
             sprite.alpha_composite(piece, (pad + inset, pad + inset))
             self._sprites[symbol] = sprite
         return self._sprites[symbol]
@@ -435,10 +426,7 @@ class ClockPainter:
     @cached_property
     def _case(self) -> Image.Image:
         width, height, theme = self.width, self.height, self.theme
-        if theme.flat:
-            wood = Image.new("RGB", (width, height), theme.panel)
-        else:
-            wood = _lit(_stain(_fit(_texture("frame"), width, height), shade(theme.frame, 1.2)))
+        wood = _lit(_stain(_fit(_texture("frame"), width, height), shade(theme.frame, 1.2)))
         corner = height // 9
         body = _shape(
             width,
@@ -553,10 +541,7 @@ def title_picture(
     width: int, height: int, theme: ColorTheme = DEFAULT_THEME, *, title: bool = True
 ) -> Image.Image:
     """Six carved pieces on a shelf, over the game's name."""
-    if theme.flat:
-        image = Image.new("RGB", (width, height), theme.background)
-    else:
-        image = _lit(_stain(_fit(_texture("dark"), width, height), theme.frame), 0.35)
+    image = _lit(_stain(_fit(_texture("dark"), width, height), theme.frame), 0.35)
     shelf = height if not title else round(height * 0.66)
     size = min(round(shelf * 0.86), width // 7)
     painter = BoardPainter(size * 9, size * 9, theme)
@@ -575,7 +560,7 @@ def title_picture(
             (width // 2, round(height * 0.83)),
             "Chess Line Interface",
             font=_font(SERIF, max(8, size)),
-            fill=theme.foreground,
+            fill=theme.cursor_square,
             anchor="mm",
         )
     return image

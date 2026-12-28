@@ -17,17 +17,15 @@ from chess_line_interface.picture import cell_pixels
 from chess_line_interface.time_controls import parse_control
 from chess_line_interface.widgets import ChessBoard
 
-PIECE_SETS, KINDS = ("carved", "flat"), "KQRBNP"
+KINDS = "KQRBNP"
 
 
-def test_both_piece_sets_are_bundled_and_intact():
+def test_the_pieces_are_bundled_and_intact():
     resources = files("chess_line_interface").joinpath("assets", "pieces")
     hashes = json.loads(resources.joinpath("sources.json").read_text(encoding="utf-8"))["sha256"]
-    names = {
-        f"{style}/{color}{kind}.png" for style in PIECE_SETS for color in "wb" for kind in KINDS
-    }
+    names = {f"carved/{color}{kind}.png" for color in "wb" for kind in KINDS}
     assert set(hashes) == names
-    assert len(set(hashes.values())) == 24
+    assert len(set(hashes.values())) == 12
     for name, expected in hashes.items():
         asset = resources.joinpath(*name.split("/"))
         assert hashlib.sha256(asset.read_bytes()).hexdigest() == expected
@@ -36,10 +34,9 @@ def test_both_piece_sets_are_bundled_and_intact():
             assert image.getchannel("A").getextrema() == (0, 255)
 
 
-@pytest.mark.parametrize("flat", [False, True])
 @pytest.mark.parametrize("symbol", list("KQRBNPkqrbnp"))
-def test_png_pieces_occupy_most_of_the_square(symbol, flat):
-    piece = piece_png(symbol, flat)
+def test_png_pieces_occupy_most_of_the_square(symbol):
+    piece = piece_png(symbol)
     left, top, right, bottom = piece.getchannel("A").getbbox()
     assert bottom - top >= piece.height * 0.6
     assert abs((left + right) / 2 - piece.width / 2) < piece.width * 0.05

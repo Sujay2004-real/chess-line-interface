@@ -26,7 +26,7 @@ from .formats import NewGameOptions
 from .game import GameSession
 from .move_validation import parse_move
 from .paths import games_directory
-from .picture import cell_pixels
+from .picture import Picture, cell_pixels
 from .screens import (
     ConfirmScreen,
     DrawScreen,
@@ -59,6 +59,7 @@ class ChessApp(AnalysisMode, App[None]):
     SUB_TITLE = "Chess at the speed of your terminal"
     CSS_PATH = "app.tcss"
     ENABLE_COMMAND_PALETTE = False
+    ALLOW_SELECT = False  # Dragging the mouse moves pieces.
     BINDINGS = [
         Binding("f1", "help", "Help"),
         Binding("f2", "toggle_clock", "Start / pause"),
@@ -185,6 +186,8 @@ class ChessApp(AnalysisMode, App[None]):
         return self._game_screen.query_one(selector, widget_type)
 
     def on_resize(self, event: events.Resize) -> None:
+        for picture in self.screen.query(Picture):
+            picture.forget()  # The terminal may have cleared or moved it.
         if self._game_screen and self._running:
             # App updates its cached size after dispatching the subclass handler.
             self.call_after_refresh(self._apply_size)

@@ -66,18 +66,18 @@ game uses python-chess, with identical results. See
 ## Choose a color theme
 
 Press **F7**, choose **Theme** in the menu, or enter `/theme` (also `/themes`).
-Use Up/Down to preview a theme across the interface and board. Press **Enter** or
+Use Up/Down to preview a theme across the interface. The wooden board is the same in each. Press **Enter** or
 **Use theme** to keep it; **Escape** or **Cancel** restores your previous colors.
 As with other dialogs, a running game clock continues while the picker is open.
 
 | Theme ID | Appearance |
 | --- | --- |
-| `walnut` | Dark wood interface, maple and walnut squares, brass accents |
-| `forest` | Dark green interface, cream and green squares, golden accents |
-| `midnight` | Navy interface, cool blue squares, icy blue accents |
-| `plum` | Violet interface, lavender squares, lilac accents |
-| `parchment` | Light cream interface, brown text, pale oak squares |
-| `high-contrast` | Black interface, bright text, flat gray squares, yellow accents |
+| `walnut` | Dark wood interface, brass accents |
+| `forest` | Dark green interface, golden accents |
+| `midnight` | Navy interface, icy blue accents |
+| `plum` | Violet interface, lilac accents |
+| `parchment` | Light cream interface, brown text |
+| `high-contrast` | Black interface, bright text, yellow accents |
 
 Select directly with `/theme midnight`, or choose at startup:
 

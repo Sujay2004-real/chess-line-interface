@@ -17,9 +17,9 @@
 
 ### Improved
 
-- Every theme stains the same wood in its own colors. High Contrast uses flat squares
-  and plain pieces.
-- Only the squares that change are redrawn, instead of the whole board.
+- Every theme has the same wooden board and carved pieces. The colors around it change.
+- Only the squares that change are redrawn, instead of the whole board. Moving the mouse,
+  clicking, and dragging no longer make the board and the clocks flicker.
 - The board for terminals without graphics shows more detail, and the clocks have
   large digits there too.
 

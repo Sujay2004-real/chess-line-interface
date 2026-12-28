@@ -171,8 +171,8 @@ Press **F7**, choose **Theme** in the menu, or type `/theme` to choose a color s
 Browse to preview it, press Enter to keep it, or Escape to cancel.
 
 Choose **Walnut**, **Forest**, **Midnight**, **Plum**, **Parchment** (a light theme),
-or **High Contrast**. Each theme coordinates the board, highlights, clocks, and
-dialogs, including text and ASCII boards. Your choice is remembered for later launches.
+or **High Contrast**. Each theme coordinates the panels, clocks, score
+sheet, and dialogs around the same wooden board. Your choice is remembered for later launches.
 
 ```sh
 chess-line --theme midnight
@@ -193,21 +193,21 @@ exact hex values. Click the chart for a scalable view.
 
 ### Board previews
 
-See every color scheme on the same board, after **1. e4 e5 2. Nf3**.
+See every color scheme around the same board, after **1. e4 e5 2. Nf3**.
 These are app-rendered previews with the actual bundled artwork.
 Click a preview to view it at full size.
 
 | Walnut — wood and brass | Forest — green and gold |
 | :---: | :---: |
-| [![Walnut theme: warm brown panels and wood-toned squares](docs/media/themes/walnut.png)](docs/media/themes/walnut.png) | [![Forest theme: green board and golden accents](docs/media/themes/forest.png)](docs/media/themes/forest.png) |
+| [![Walnut theme: warm brown panels around the wooden board](docs/media/themes/walnut.png)](docs/media/themes/walnut.png) | [![Forest theme: green panels and golden accents](docs/media/themes/forest.png)](docs/media/themes/forest.png) |
 
-| Midnight — navy and blue | Plum — violet and lavender |
+| Midnight — navy and blue | Plum — violet and lilac |
 | :---: | :---: |
-| [![Midnight theme: cool blue board and navy panels](docs/media/themes/midnight.png)](docs/media/themes/midnight.png) | [![Plum theme: violet panels and lavender squares](docs/media/themes/plum.png)](docs/media/themes/plum.png) |
+| [![Midnight theme: navy panels and blue accents](docs/media/themes/midnight.png)](docs/media/themes/midnight.png) | [![Plum theme: violet panels and lilac accents](docs/media/themes/plum.png)](docs/media/themes/plum.png) |
 
 | Parchment — light cream and brown | High Contrast — black and yellow |
 | :---: | :---: |
-| [![Parchment light theme: cream panels and sand-colored squares](docs/media/themes/parchment.png)](docs/media/themes/parchment.png) | [![High Contrast theme: black panels, bright text, and gray squares](docs/media/themes/high-contrast.png)](docs/media/themes/high-contrast.png) |
+| [![Parchment light theme: cream panels and brown text](docs/media/themes/parchment.png)](docs/media/themes/parchment.png) | [![High Contrast theme: black panels, bright text, and yellow accents](docs/media/themes/high-contrast.png)](docs/media/themes/high-contrast.png) |
 
 **[Compare every palette color →](docs/THEMES.md#every-palette-color)** —
 labeled swatches and exact hex values for backgrounds, text, buttons, clocks,

@@ -122,35 +122,35 @@
       <rect x="672" y="312" width="106" height="22" rx="3" fill="#F0A28D" stroke="#52735B" />
       <text x="672" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#F0A28D</text>
       <text x="786" y="306" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Light square</text>
-      <rect x="786" y="312" width="106" height="22" rx="3" fill="#E1D7BC" stroke="#52735B" />
-      <text x="786" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#E1D7BC</text>
+      <rect x="786" y="312" width="106" height="22" rx="3" fill="#DDB980" stroke="#52735B" />
+      <text x="786" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#DDB980</text>
       <text x="900" y="306" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Dark square</text>
-      <rect x="900" y="312" width="106" height="22" rx="3" fill="#7F9B85" stroke="#52735B" />
-      <text x="900" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#7F9B85</text>
+      <rect x="900" y="312" width="106" height="22" rx="3" fill="#7C4A2B" stroke="#52735B" />
+      <text x="900" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#7C4A2B</text>
       <text x="1014" y="306" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Selected square</text>
-      <rect x="1014" y="312" width="106" height="22" rx="3" fill="#E6B967" stroke="#52735B" />
-      <text x="1014" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#E6B967</text>
+      <rect x="1014" y="312" width="106" height="22" rx="3" fill="#EFC459" stroke="#52735B" />
+      <text x="1014" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#EFC459</text>
       <text x="1128" y="306" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Last move: light</text>
-      <rect x="1128" y="312" width="106" height="22" rx="3" fill="#D5C87F" stroke="#52735B" />
-      <text x="1128" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#D5C87F</text>
+      <rect x="1128" y="312" width="106" height="22" rx="3" fill="#E8BE5C" stroke="#52735B" />
+      <text x="1128" y="350" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#E8BE5C</text>
       <text x="672" y="372" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Last move: dark</text>
-      <rect x="672" y="378" width="106" height="22" rx="3" fill="#A9AF63" stroke="#52735B" />
-      <text x="672" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#A9AF63</text>
+      <rect x="672" y="378" width="106" height="22" rx="3" fill="#B07E35" stroke="#52735B" />
+      <text x="672" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#B07E35</text>
       <text x="786" y="372" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Cursor square</text>
-      <rect x="786" y="378" width="106" height="22" rx="3" fill="#AAC7BA" stroke="#52735B" />
-      <text x="786" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#AAC7BA</text>
+      <rect x="786" y="378" width="106" height="22" rx="3" fill="#F6E3B4" stroke="#52735B" />
+      <text x="786" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#F6E3B4</text>
       <text x="900" y="372" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Check square</text>
-      <rect x="900" y="378" width="106" height="22" rx="3" fill="#D78674" stroke="#52735B" />
-      <text x="900" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#D78674</text>
+      <rect x="900" y="378" width="106" height="22" rx="3" fill="#CB4A33" stroke="#52735B" />
+      <text x="900" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#CB4A33</text>
       <text x="1014" y="372" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Legal target</text>
-      <rect x="1014" y="378" width="106" height="22" rx="3" fill="#526D58" stroke="#52735B" />
-      <text x="1014" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#526D58</text>
+      <rect x="1014" y="378" width="106" height="22" rx="3" fill="#FAE096" stroke="#52735B" />
+      <text x="1014" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#FAE096</text>
       <text x="1128" y="372" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Board frame</text>
-      <rect x="1128" y="378" width="106" height="22" rx="3" fill="#2B4433" stroke="#52735B" />
-      <text x="1128" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#2B4433</text>
+      <rect x="1128" y="378" width="106" height="22" rx="3" fill="#4B2A1A" stroke="#52735B" />
+      <text x="1128" y="416" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#4B2A1A</text>
       <text x="672" y="438" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Inlay</text>
-      <rect x="672" y="444" width="106" height="22" rx="3" fill="#D9B56C" stroke="#52735B" />
-      <text x="672" y="482" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#D9B56C</text>
+      <rect x="672" y="444" width="106" height="22" rx="3" fill="#DDB26C" stroke="#52735B" />
+      <text x="672" y="482" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#DDB26C</text>
       <text x="786" y="438" fill="#E5EBDD" font-size="11" font-weight="normal" text-anchor="start">Score sheet</text>
       <rect x="786" y="444" width="106" height="22" rx="3" fill="#EFE8D2" stroke="#52735B" />
       <text x="786" y="482" fill="#E5EBDD" font-size="13" font-weight="normal" text-anchor="start">#EFE8D2</text>
@@ -200,35 +200,35 @@
       <rect x="44" y="754" width="106" height="22" rx="3" fill="#F0A08B" stroke="#48617A" />
       <text x="44" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#F0A08B</text>
       <text x="158" y="748" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Light square</text>
-      <rect x="158" y="754" width="106" height="22" rx="3" fill="#DDE7F1" stroke="#48617A" />
-      <text x="158" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#DDE7F1</text>
+      <rect x="158" y="754" width="106" height="22" rx="3" fill="#DDB980" stroke="#48617A" />
+      <text x="158" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#DDB980</text>
       <text x="272" y="748" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Dark square</text>
-      <rect x="272" y="754" width="106" height="22" rx="3" fill="#7F9EBB" stroke="#48617A" />
-      <text x="272" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#7F9EBB</text>
+      <rect x="272" y="754" width="106" height="22" rx="3" fill="#7C4A2B" stroke="#48617A" />
+      <text x="272" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#7C4A2B</text>
       <text x="386" y="748" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Selected square</text>
-      <rect x="386" y="754" width="106" height="22" rx="3" fill="#F0C477" stroke="#48617A" />
-      <text x="386" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#F0C477</text>
+      <rect x="386" y="754" width="106" height="22" rx="3" fill="#EFC459" stroke="#48617A" />
+      <text x="386" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#EFC459</text>
       <text x="500" y="748" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Last move: light</text>
-      <rect x="500" y="754" width="106" height="22" rx="3" fill="#CCDFB1" stroke="#48617A" />
-      <text x="500" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#CCDFB1</text>
+      <rect x="500" y="754" width="106" height="22" rx="3" fill="#E8BE5C" stroke="#48617A" />
+      <text x="500" y="792" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#E8BE5C</text>
       <text x="44" y="814" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Last move: dark</text>
-      <rect x="44" y="820" width="106" height="22" rx="3" fill="#A2B88F" stroke="#48617A" />
-      <text x="44" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#A2B88F</text>
+      <rect x="44" y="820" width="106" height="22" rx="3" fill="#B07E35" stroke="#48617A" />
+      <text x="44" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#B07E35</text>
       <text x="158" y="814" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Cursor square</text>
-      <rect x="158" y="820" width="106" height="22" rx="3" fill="#B1D8DC" stroke="#48617A" />
-      <text x="158" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#B1D8DC</text>
+      <rect x="158" y="820" width="106" height="22" rx="3" fill="#F6E3B4" stroke="#48617A" />
+      <text x="158" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#F6E3B4</text>
       <text x="272" y="814" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Check square</text>
-      <rect x="272" y="820" width="106" height="22" rx="3" fill="#DA8F87" stroke="#48617A" />
-      <text x="272" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#DA8F87</text>
+      <rect x="272" y="820" width="106" height="22" rx="3" fill="#CB4A33" stroke="#48617A" />
+      <text x="272" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#CB4A33</text>
       <text x="386" y="814" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Legal target</text>
-      <rect x="386" y="820" width="106" height="22" rx="3" fill="#3E596E" stroke="#48617A" />
-      <text x="386" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#3E596E</text>
+      <rect x="386" y="820" width="106" height="22" rx="3" fill="#FAE096" stroke="#48617A" />
+      <text x="386" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#FAE096</text>
       <text x="500" y="814" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Board frame</text>
-      <rect x="500" y="820" width="106" height="22" rx="3" fill="#22364F" stroke="#48617A" />
-      <text x="500" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#22364F</text>
+      <rect x="500" y="820" width="106" height="22" rx="3" fill="#4B2A1A" stroke="#48617A" />
+      <text x="500" y="858" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#4B2A1A</text>
       <text x="44" y="880" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Inlay</text>
-      <rect x="44" y="886" width="106" height="22" rx="3" fill="#9CC6EA" stroke="#48617A" />
-      <text x="44" y="924" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#9CC6EA</text>
+      <rect x="44" y="886" width="106" height="22" rx="3" fill="#DDB26C" stroke="#48617A" />
+      <text x="44" y="924" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#DDB26C</text>
       <text x="158" y="880" fill="#E2EAF4" font-size="11" font-weight="normal" text-anchor="start">Score sheet</text>
       <rect x="158" y="886" width="106" height="22" rx="3" fill="#E9EEF4" stroke="#48617A" />
       <text x="158" y="924" fill="#E2EAF4" font-size="13" font-weight="normal" text-anchor="start">#E9EEF4</text>
@@ -278,35 +278,35 @@
       <rect x="672" y="754" width="106" height="22" rx="3" fill="#F1A0AC" stroke="#715786" />
       <text x="672" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#F1A0AC</text>
       <text x="786" y="748" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Light square</text>
-      <rect x="786" y="754" width="106" height="22" rx="3" fill="#E9E0EF" stroke="#715786" />
-      <text x="786" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#E9E0EF</text>
+      <rect x="786" y="754" width="106" height="22" rx="3" fill="#DDB980" stroke="#715786" />
+      <text x="786" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#DDB980</text>
       <text x="900" y="748" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Dark square</text>
-      <rect x="900" y="754" width="106" height="22" rx="3" fill="#A38BAF" stroke="#715786" />
-      <text x="900" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#A38BAF</text>
+      <rect x="900" y="754" width="106" height="22" rx="3" fill="#7C4A2B" stroke="#715786" />
+      <text x="900" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#7C4A2B</text>
       <text x="1014" y="748" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Selected square</text>
-      <rect x="1014" y="754" width="106" height="22" rx="3" fill="#E9C47E" stroke="#715786" />
-      <text x="1014" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#E9C47E</text>
+      <rect x="1014" y="754" width="106" height="22" rx="3" fill="#EFC459" stroke="#715786" />
+      <text x="1014" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#EFC459</text>
       <text x="1128" y="748" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Last move: light</text>
-      <rect x="1128" y="754" width="106" height="22" rx="3" fill="#D8DA9B" stroke="#715786" />
-      <text x="1128" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#D8DA9B</text>
+      <rect x="1128" y="754" width="106" height="22" rx="3" fill="#E8BE5C" stroke="#715786" />
+      <text x="1128" y="792" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#E8BE5C</text>
       <text x="672" y="814" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Last move: dark</text>
-      <rect x="672" y="820" width="106" height="22" rx="3" fill="#B6B878" stroke="#715786" />
-      <text x="672" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#B6B878</text>
+      <rect x="672" y="820" width="106" height="22" rx="3" fill="#B07E35" stroke="#715786" />
+      <text x="672" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#B07E35</text>
       <text x="786" y="814" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Cursor square</text>
-      <rect x="786" y="820" width="106" height="22" rx="3" fill="#A7CFD0" stroke="#715786" />
-      <text x="786" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#A7CFD0</text>
+      <rect x="786" y="820" width="106" height="22" rx="3" fill="#F6E3B4" stroke="#715786" />
+      <text x="786" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#F6E3B4</text>
       <text x="900" y="814" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Check square</text>
-      <rect x="900" y="820" width="106" height="22" rx="3" fill="#DC8C9C" stroke="#715786" />
-      <text x="900" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#DC8C9C</text>
+      <rect x="900" y="820" width="106" height="22" rx="3" fill="#CB4A33" stroke="#715786" />
+      <text x="900" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#CB4A33</text>
       <text x="1014" y="814" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Legal target</text>
-      <rect x="1014" y="820" width="106" height="22" rx="3" fill="#654774" stroke="#715786" />
-      <text x="1014" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#654774</text>
+      <rect x="1014" y="820" width="106" height="22" rx="3" fill="#FAE096" stroke="#715786" />
+      <text x="1014" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#FAE096</text>
       <text x="1128" y="814" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Board frame</text>
-      <rect x="1128" y="820" width="106" height="22" rx="3" fill="#432E57" stroke="#715786" />
-      <text x="1128" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#432E57</text>
+      <rect x="1128" y="820" width="106" height="22" rx="3" fill="#4B2A1A" stroke="#715786" />
+      <text x="1128" y="858" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#4B2A1A</text>
       <text x="672" y="880" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Inlay</text>
-      <rect x="672" y="886" width="106" height="22" rx="3" fill="#CFA9E6" stroke="#715786" />
-      <text x="672" y="924" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#CFA9E6</text>
+      <rect x="672" y="886" width="106" height="22" rx="3" fill="#DDB26C" stroke="#715786" />
+      <text x="672" y="924" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#DDB26C</text>
       <text x="786" y="880" fill="#ECE3F3" font-size="11" font-weight="normal" text-anchor="start">Score sheet</text>
       <rect x="786" y="886" width="106" height="22" rx="3" fill="#F0E8F4" stroke="#715786" />
       <text x="786" y="924" fill="#ECE3F3" font-size="13" font-weight="normal" text-anchor="start">#F0E8F4</text>
@@ -356,35 +356,35 @@
       <rect x="44" y="1196" width="106" height="22" rx="3" fill="#A33732" stroke="#B8A487" />
       <text x="44" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#A33732</text>
       <text x="158" y="1190" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Light square</text>
-      <rect x="158" y="1196" width="106" height="22" rx="3" fill="#FAECD2" stroke="#B8A487" />
-      <text x="158" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#FAECD2</text>
+      <rect x="158" y="1196" width="106" height="22" rx="3" fill="#DDB980" stroke="#B8A487" />
+      <text x="158" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#DDB980</text>
       <text x="272" y="1190" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Dark square</text>
-      <rect x="272" y="1196" width="106" height="22" rx="3" fill="#BA9969" stroke="#B8A487" />
-      <text x="272" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#BA9969</text>
+      <rect x="272" y="1196" width="106" height="22" rx="3" fill="#7C4A2B" stroke="#B8A487" />
+      <text x="272" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#7C4A2B</text>
       <text x="386" y="1190" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Selected square</text>
-      <rect x="386" y="1196" width="106" height="22" rx="3" fill="#EAB958" stroke="#B8A487" />
-      <text x="386" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#EAB958</text>
+      <rect x="386" y="1196" width="106" height="22" rx="3" fill="#EFC459" stroke="#B8A487" />
+      <text x="386" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#EFC459</text>
       <text x="500" y="1190" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Last move: light</text>
-      <rect x="500" y="1196" width="106" height="22" rx="3" fill="#F5D981" stroke="#B8A487" />
-      <text x="500" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#F5D981</text>
+      <rect x="500" y="1196" width="106" height="22" rx="3" fill="#E8BE5C" stroke="#B8A487" />
+      <text x="500" y="1234" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#E8BE5C</text>
       <text x="44" y="1256" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Last move: dark</text>
-      <rect x="44" y="1262" width="106" height="22" rx="3" fill="#D3B358" stroke="#B8A487" />
-      <text x="44" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#D3B358</text>
+      <rect x="44" y="1262" width="106" height="22" rx="3" fill="#B07E35" stroke="#B8A487" />
+      <text x="44" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#B07E35</text>
       <text x="158" y="1256" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Cursor square</text>
-      <rect x="158" y="1262" width="106" height="22" rx="3" fill="#BCCDBB" stroke="#B8A487" />
-      <text x="158" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#BCCDBB</text>
+      <rect x="158" y="1262" width="106" height="22" rx="3" fill="#F6E3B4" stroke="#B8A487" />
+      <text x="158" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#F6E3B4</text>
       <text x="272" y="1256" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Check square</text>
-      <rect x="272" y="1262" width="106" height="22" rx="3" fill="#DF9581" stroke="#B8A487" />
-      <text x="272" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#DF9581</text>
+      <rect x="272" y="1262" width="106" height="22" rx="3" fill="#CB4A33" stroke="#B8A487" />
+      <text x="272" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#CB4A33</text>
       <text x="386" y="1256" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Legal target</text>
-      <rect x="386" y="1262" width="106" height="22" rx="3" fill="#614625" stroke="#B8A487" />
-      <text x="386" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#614625</text>
+      <rect x="386" y="1262" width="106" height="22" rx="3" fill="#FAE096" stroke="#B8A487" />
+      <text x="386" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#FAE096</text>
       <text x="500" y="1256" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Board frame</text>
-      <rect x="500" y="1262" width="106" height="22" rx="3" fill="#A97C48" stroke="#B8A487" />
-      <text x="500" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#A97C48</text>
+      <rect x="500" y="1262" width="106" height="22" rx="3" fill="#4B2A1A" stroke="#B8A487" />
+      <text x="500" y="1300" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#4B2A1A</text>
       <text x="44" y="1322" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Inlay</text>
-      <rect x="44" y="1328" width="106" height="22" rx="3" fill="#FFF1D0" stroke="#B8A487" />
-      <text x="44" y="1366" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#FFF1D0</text>
+      <rect x="44" y="1328" width="106" height="22" rx="3" fill="#DDB26C" stroke="#B8A487" />
+      <text x="44" y="1366" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#DDB26C</text>
       <text x="158" y="1322" fill="#352B24" font-size="11" font-weight="normal" text-anchor="start">Score sheet</text>
       <rect x="158" y="1328" width="106" height="22" rx="3" fill="#FFFAEE" stroke="#B8A487" />
       <text x="158" y="1366" fill="#352B24" font-size="13" font-weight="normal" text-anchor="start">#FFFAEE</text>
@@ -434,35 +434,35 @@
       <rect x="672" y="1196" width="106" height="22" rx="3" fill="#FF9CA1" stroke="#A7A7A7" />
       <text x="672" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#FF9CA1</text>
       <text x="786" y="1190" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Light square</text>
-      <rect x="786" y="1196" width="106" height="22" rx="3" fill="#F3F3F3" stroke="#A7A7A7" />
-      <text x="786" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#F3F3F3</text>
+      <rect x="786" y="1196" width="106" height="22" rx="3" fill="#DDB980" stroke="#A7A7A7" />
+      <text x="786" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#DDB980</text>
       <text x="900" y="1190" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Dark square</text>
-      <rect x="900" y="1196" width="106" height="22" rx="3" fill="#929292" stroke="#A7A7A7" />
-      <text x="900" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#929292</text>
+      <rect x="900" y="1196" width="106" height="22" rx="3" fill="#7C4A2B" stroke="#A7A7A7" />
+      <text x="900" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#7C4A2B</text>
       <text x="1014" y="1190" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Selected square</text>
-      <rect x="1014" y="1196" width="106" height="22" rx="3" fill="#FFDA4A" stroke="#A7A7A7" />
-      <text x="1014" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#FFDA4A</text>
+      <rect x="1014" y="1196" width="106" height="22" rx="3" fill="#EFC459" stroke="#A7A7A7" />
+      <text x="1014" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#EFC459</text>
       <text x="1128" y="1190" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Last move: light</text>
-      <rect x="1128" y="1196" width="106" height="22" rx="3" fill="#D4ECB0" stroke="#A7A7A7" />
-      <text x="1128" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#D4ECB0</text>
+      <rect x="1128" y="1196" width="106" height="22" rx="3" fill="#E8BE5C" stroke="#A7A7A7" />
+      <text x="1128" y="1234" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#E8BE5C</text>
       <text x="672" y="1256" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Last move: dark</text>
-      <rect x="672" y="1262" width="106" height="22" rx="3" fill="#ACC987" stroke="#A7A7A7" />
-      <text x="672" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#ACC987</text>
+      <rect x="672" y="1262" width="106" height="22" rx="3" fill="#B07E35" stroke="#A7A7A7" />
+      <text x="672" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#B07E35</text>
       <text x="786" y="1256" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Cursor square</text>
-      <rect x="786" y="1262" width="106" height="22" rx="3" fill="#85D9F0" stroke="#A7A7A7" />
-      <text x="786" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#85D9F0</text>
+      <rect x="786" y="1262" width="106" height="22" rx="3" fill="#F6E3B4" stroke="#A7A7A7" />
+      <text x="786" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#F6E3B4</text>
       <text x="900" y="1256" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Check square</text>
-      <rect x="900" y="1262" width="106" height="22" rx="3" fill="#EE929C" stroke="#A7A7A7" />
-      <text x="900" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#EE929C</text>
+      <rect x="900" y="1262" width="106" height="22" rx="3" fill="#CB4A33" stroke="#A7A7A7" />
+      <text x="900" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#CB4A33</text>
       <text x="1014" y="1256" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Legal target</text>
-      <rect x="1014" y="1262" width="106" height="22" rx="3" fill="#2A2A2A" stroke="#A7A7A7" />
-      <text x="1014" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#2A2A2A</text>
+      <rect x="1014" y="1262" width="106" height="22" rx="3" fill="#FAE096" stroke="#A7A7A7" />
+      <text x="1014" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#FAE096</text>
       <text x="1128" y="1256" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Board frame</text>
-      <rect x="1128" y="1262" width="106" height="22" rx="3" fill="#262626" stroke="#A7A7A7" />
-      <text x="1128" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#262626</text>
+      <rect x="1128" y="1262" width="106" height="22" rx="3" fill="#4B2A1A" stroke="#A7A7A7" />
+      <text x="1128" y="1300" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#4B2A1A</text>
       <text x="672" y="1322" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Inlay</text>
-      <rect x="672" y="1328" width="106" height="22" rx="3" fill="#FFFFFF" stroke="#A7A7A7" />
-      <text x="672" y="1366" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#FFFFFF</text>
+      <rect x="672" y="1328" width="106" height="22" rx="3" fill="#DDB26C" stroke="#A7A7A7" />
+      <text x="672" y="1366" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#DDB26C</text>
       <text x="786" y="1322" fill="#FFFFFF" font-size="11" font-weight="normal" text-anchor="start">Score sheet</text>
       <rect x="786" y="1328" width="106" height="22" rx="3" fill="#151515" stroke="#A7A7A7" />
       <text x="786" y="1366" fill="#FFFFFF" font-size="13" font-weight="normal" text-anchor="start">#151515</text>

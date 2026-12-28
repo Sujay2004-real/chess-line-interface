@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from PIL import Image
+from rich.console import Console
 from rich.control import Control
 from rich.segment import ControlType, Segment
 from textual.app import ComposeResult
@@ -31,6 +32,25 @@ def cell_pixels() -> tuple[int, int]:
     return size.width, size.height
 
 
+class SentStrip(Strip):
+    """A strip that reports when it goes to the terminal.
+
+    Textual also renders strips that it then leaves out, for example to look up a style.
+    """
+
+    __slots__ = ["_on_sent"]
+
+    def __init__(
+        self, segments: list[Segment], cell_length: int, on_sent: Callable[[], None]
+    ) -> None:
+        super().__init__(segments, cell_length)
+        self._on_sent = on_sent
+
+    def render(self, console: Console) -> str:
+        self._on_sent()
+        return super().render(console)
+
+
 class Picture(Widget):
     """Shows ``image``, which must be exactly as large as the widget in pixels.
 
@@ -47,7 +67,9 @@ class Picture(Widget):
         self._indexed: Image.Image | None = None
         self._bands: list[bytes] = []
         self._sequence: str | None = None
-        self._painted = False  # Whether the terminal shows the current sequence.
+        self._shown_at: Region | None = None  # Where the terminal shows this picture, if it does.
+        self._current = False  # Whether what it shows there is the latest version.
+        self._together = False
         self._blocks: tuple[Image.Image, int, int, list[Strip]] | None = None
         self._kitty = None
         if renderer == "kitty":
@@ -73,6 +95,7 @@ class Picture(Widget):
             self._indexed = sixel.to_palette(image, self._palette)
             self._bands = sixel.encode_bands(self._indexed)
             self._sequence = None
+            self._current = False
         self.refresh()
 
     def patch(self, part: Image.Image, at: tuple[int, int]) -> None:
@@ -98,6 +121,7 @@ class Picture(Widget):
             box = self.cell_box((at[0], at[1], at[0] + part.width, at[1] + part.height))
             self._write(self._indexed.crop(box), box)
         else:
+            self._current = False
             self.refresh()
 
     def overlay(self, part: Image.Image, at: tuple[int, int]) -> None:
@@ -112,17 +136,21 @@ class Picture(Widget):
     def together(self) -> Iterator[None]:
         """Have the terminal show everything drawn in this block at the same moment."""
         driver = self.app._driver
-        assert driver is not None
+        if self._together or driver is None:
+            yield
+            return
+        self._together = True
         driver.write("\x1b[?2026h")
         try:
             yield
         finally:
+            self._together = False
             driver.write("\x1b[?2026l")
 
     @property
     def can_draw(self) -> bool:
         """Whether parts can be written over a picture that is already on the screen."""
-        if self.renderer != "sixel" or not self._painted or not self.is_attached:
+        if self.renderer != "sixel" or not self._current or not self.is_attached:
             return False
         try:
             if not self.screen.is_active or self.app._driver is None:
@@ -130,7 +158,11 @@ class Picture(Widget):
             found = self.screen.find_widget(self)
         except Exception:  # Not laid out, or the screen is closing.
             return False
-        return found.region == found.visible_region and self.display
+        return found.region == found.visible_region == self._shown_at and self.display
+
+    def forget(self) -> None:
+        """Send the whole picture next time, because the terminal may have lost it."""
+        self._shown_at, self._current = None, False
 
     def cell_box(self, box: Box) -> Box:
         """Grow a pixel box to whole cells, because terminals place images by cell."""
@@ -152,8 +184,15 @@ class Picture(Widget):
 
     # Rendering
 
+    def on_mount(self) -> None:
+        # Another screen draws over the picture, and the app may not render it meanwhile.
+        self.app.screen_change_signal.subscribe(self, lambda _: self.forget(), immediate=True)
+
     def on_resize(self) -> None:
-        self._painted = False
+        self.forget()
+
+    def on_hide(self) -> None:
+        self.forget()
 
     def render(self) -> str:
         return ""
@@ -167,22 +206,33 @@ class Picture(Widget):
             active = False
         width, height = self.size
         if self.renderer != "sixel" or not active:
-            self._painted = False
+            self.forget()
             if self._blocks is None or self._blocks[:3] != (self.image, width, height):
                 rows = picture_rows(self.image, width, height)
                 self._blocks = (self.image, width, height, [Strip(row, width) for row in rows])
             strips = self._blocks[3][crop.y : crop.bottom]
             return [strip.crop(crop.x, crop.right) for strip in strips]
-        pixel_width, pixel_height = cell_pixels()
-        if crop.size == self.size:
+        if crop.height == 1 < height:
+            # Textual asks for one row to find out what is under the mouse.
+            return [Strip.blank(crop.width, self.rich_style)]
+        region = self.region
+        x, y = region.x + crop.x, region.y + crop.y
+        # Blanks would erase the picture, which flickers until it has been sent again. Where the
+        # terminal already shows it, the cursor passes over it instead.
+        whole = crop.size == self.size
+        if whole and self._shown_at == region:
+            rows = [[Control.move_to(x + crop.width, y + row).segment] for row in range(height)]
+            if self._current:
+                return [Strip(row, width) for row in rows]
+        else:
+            rows = [[Segment(" " * crop.width, self.rich_style)] for _ in range(crop.height)]
+        assert self._indexed is not None
+        if whole:
             if self._sequence is None:
-                assert self._indexed is not None
                 self._sequence = sixel.assemble(self._indexed, self._bands)
             sequence = self._sequence
-            self._painted = True
         else:
-            self._painted = False
-            assert self._indexed is not None
+            pixel_width, pixel_height = cell_pixels()
             sequence = sixel.encode(
                 self._indexed.crop(
                     (
@@ -193,14 +243,18 @@ class Picture(Widget):
                     )
                 )
             )
-        x, y = self.region.x + crop.x, self.region.y + crop.y
-        blank = Segment(" " * crop.width, self.rich_style)
-        # The picture comes after the last row of blanks, which would otherwise erase it. The
+
+        def sent() -> None:
+            self._shown_at, self._current = (region, True) if whole else (None, False)
+
+        # The picture comes after the last row, whose blanks would otherwise erase it. The
         # cursor then returns to where Textual expects it: right of the widget's last row.
-        graphics = [
+        rows[-1] += [
             Control.move_to(x, y).segment,
             Segment(sequence + FINISH, None, ((ControlType.CURSOR_FORWARD, 0),)),
             Control.move_to(x + crop.width, y + crop.height - 1).segment,
         ]
-        strips = [Strip([blank], crop.width) for _ in range(crop.height - 1)]
-        return [*strips, Strip([blank, *graphics], crop.width)]
+        return [
+            *(Strip(row, crop.width) for row in rows[:-1]),
+            SentStrip(rows[-1], crop.width, sent),
+        ]

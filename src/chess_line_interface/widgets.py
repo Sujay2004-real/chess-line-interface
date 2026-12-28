@@ -282,9 +282,11 @@ class ChessBoard(Widget, can_focus=True):
             box = self._painter.box(changed, view.flipped)
             self.picture.patch(self._painter.paint(view, box), box[:2])
             return
-        for group in _neighbors(changed):
-            box = self._painter.box(group, view.flipped)
-            self.picture.patch(self._painter.paint(view, box), box[:2])
+        # One box around distant squares would send most of the board again.
+        with self.picture.together():
+            for square in sorted(changed):
+                box = self._painter.box([square], view.flipped)
+                self.picture.patch(self._painter.paint(view, box), box[:2])
 
     # Movement
 
@@ -466,16 +468,6 @@ class ChessBoard(Widget, can_focus=True):
                 text.append(f" {rank} \n" if middle else "   \n", frame)
         text.append(letters, frame)
         return text
-
-
-def _neighbors(squares: set[chess.Square]) -> list[set[chess.Square]]:
-    """Split squares into groups that touch, so that distant changes are drawn separately."""
-    groups: list[set[chess.Square]] = []
-    for square in sorted(squares):
-        touching = [g for g in groups if any(chess.square_distance(square, s) <= 1 for s in g)]
-        groups = [g for g in groups if g not in touching]
-        groups.append({square}.union(*touching))
-    return groups
 
 
 CAPTURE_ORDER = (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)

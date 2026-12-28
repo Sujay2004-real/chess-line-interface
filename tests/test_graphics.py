@@ -118,6 +118,8 @@ def test_the_pieces_that_moved_are_found_forwards_and_backwards(setup, move, exp
 
 
 async def test_a_move_slides_and_ends_on_the_finished_board(tmp_path, monkeypatch):
+    # Without this, Textual leaves out everything that a terminal would receive.
+    monkeypatch.setattr(ChessApp, "is_headless", False)
     app = ChessApp(show_setup=False, auto_save=False, data_dir=tmp_path, renderer="sixel")
     async with app.run_test(size=(120, 44)) as pilot:
         await pilot.press("f2")
@@ -140,6 +142,51 @@ async def test_a_move_slides_and_ends_on_the_finished_board(tmp_path, monkeypatc
         app.action_flip()
         await pilot.pause(0.6)
         assert ImageChops.difference(board.picture.image, board.board_png()).getbbox() is None
+
+
+async def test_the_mouse_only_redraws_what_changed(tmp_path, monkeypatch):
+    monkeypatch.setattr(ChessApp, "is_headless", False)
+    game = GameSession(parse_control("untimed"))
+    game.start()
+    app = ChessApp(game, show_setup=False, auto_save=False, data_dir=tmp_path, renderer="sixel")
+    async with app.run_test(size=(120, 44)) as pilot:
+        await pilot.pause(0.2)
+        written = []
+        monkeypatch.setattr(app._driver, "write", written.append)
+        board, sheet = app.query_one(ChessBoard), app.query_one(MoveHistory)
+        width, height = board.picture.image.size
+
+        def pictures():
+            sizes = re.findall(r'\x1bP0;1;0q"1;1;(\d+);(\d+)', "".join(written))
+            written.clear()
+            return [(int(w), int(h)) for w, h in sizes if (w, h) != ("1", "1")]
+
+        def mouse(event, x, y, button=0):
+            app.post_message(event(None, x, y, 0, 0, button, False, False, False, x, y))
+
+        # Moving over the board and the panel, then dragging from the panel over the board.
+        for x in range(2, 118, 4):
+            mouse(events.MouseMove, x, 20)
+        mouse(events.MouseDown, *sheet.region.offset, 1)
+        for x in range(sheet.region.x, 10, -6):
+            mouse(events.MouseMove, x, 20, 1)
+        mouse(events.MouseUp, 10, 20, 1)
+        await pilot.pause(0.2)
+        assert pictures() == []
+
+        # Selecting a knight redraws its square, its two targets, and the old cursor.
+        x, y = board.region.offset + board.square_offset(chess.G1)
+        mouse(events.MouseDown, x, y, 1)
+        mouse(events.MouseUp, x, y, 1)
+        await pilot.pause(0.2)
+        assert board.selected == chess.G1
+        sent = pictures()
+        assert sent and sum(w * h for w, h in sent) < width * height / 6
+
+        # A dialog covers the board, so closing it needs the whole picture again.
+        await pilot.press("f7", "escape")
+        await pilot.pause(0.2)
+        assert (width, height) in pictures()
 
 
 async def test_dragging_a_piece_plays_the_move(tmp_path):

@@ -113,7 +113,7 @@ def square_blocks(
     tile = Image.new("RGB", (width * 16, height * 32), background)
     if symbol:
         side = min(tile.size)
-        piece = piece_png(symbol, palette.flat).resize((side, side), Image.Resampling.LANCZOS)
+        piece = piece_png(symbol).resize((side, side), Image.Resampling.LANCZOS)
         tile.paste(piece, ((tile.width - side) // 2, (tile.height - side) // 2), piece)
     if target:
         draw = ImageDraw.Draw(tile)
