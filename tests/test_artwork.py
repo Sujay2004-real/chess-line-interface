@@ -102,13 +102,21 @@ async def test_native_png_board_click_flip_modal_and_ascii(tmp_path, renderer):
         assert "r" in board.render().plain
         await pilot.press("f6")
         assert artwork.display
+
+        async def settle(cell_height):
+            # A resize lays out the screen first, then the board inside it: two passes.
+            for _ in range(100):
+                await pilot.pause(0.02)
+                if artwork.region.height == 8 * board.cell_height == 8 * cell_height:
+                    return
+
         await pilot.resize_terminal(160, 50)
-        await pilot.pause()
+        await settle(4)
         assert board.cell_height == 4
         assert artwork.region.height == board.cell_height * 8
         assert artwork.region.bottom < app.query_one("#move-input").region.y
         await pilot.resize_terminal(80, 24)
-        await pilot.pause()
+        await settle(2)
         assert board.cell_height == 2
         assert artwork.region.height == 16
         assert artwork.region.bottom < app.query_one("#move-input").region.y
