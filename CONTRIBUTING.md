@@ -32,6 +32,7 @@ Pilot to exercise the same event loop as the interactive application.
 | `src/chess_line_interface/analysis_mode.py` | Analysis, hint, and game review controls |
 | `src/chess_line_interface/analysis_widgets.py` | Evaluation bar, engine lines, and review dialog |
 | `src/chess_line_interface/storage.py` | Atomic JSON saves, theme preferences, and PGN import/export |
+| `src/chess_line_interface/paths.py` | Save and tools folders for installed and project copies |
 | `src/chess_line_interface/themes.py` | Shared interface and board color palettes |
 | `src/chess_line_interface/artwork.py` | PNG composition and terminal graphics selection |
 | `src/chess_line_interface/terminal_setup.py` | Verified terminal setup and startup handoff |
@@ -95,13 +96,28 @@ game finds it. To test the Python suite against a specific build, set
 `CHESS_LINE_NATIVE_LIBRARY` to its path before running `pytest`; the Chess960
 tests then compare all 960 positions with python-chess. CI does this on every OS.
 
-## Build a release
+## Release a new version
 
-```sh
-python -m build
-```
+In one pull request:
 
-Build artifacts go into `dist/`. Keep `.venv/`, `.cli-tools/`, `.cli-games/`, and
+1. Change `__version__` in `src/chess_line_interface/__init__.py`. Nothing else
+   stores the version.
+2. Add a `## X.Y.Z — YYYY-MM-DD` section at the top of `CHANGELOG.md`. It becomes
+   the release notes.
+
+Merging it runs `.github/workflows/release.yml`, which tests on every OS, publishes
+to [PyPI](https://pypi.org/project/chess-line-interface/), and then creates the tag
+and GitHub release. Merges that keep the version release nothing. If a step fails,
+fix the cause and use **Re-run failed jobs** on that run. PyPI never accepts the same
+version twice, so a bad release needs a new number.
+
+PyPI trusts the workflow through a
+[trusted publisher](https://docs.pypi.org/trusted-publishers/): owner `Sujay2004-real`,
+repository `chess-line-interface`, workflow `release.yml`, environment `pypi`. No
+token is stored. Renaming any of these means updating the publisher on PyPI. If the
+default branch is renamed, update the branch in `release.yml`.
+
+To build locally, run `python -m build`. Build artifacts go into `dist/`. Keep `.venv/`, `.cli-tools/`, `.cli-games/`, and
 local caches out of commits and source archives. When changing the portable
 terminal version, update its URLs, byte lengths, and SHA-256 hashes from the
 official release, exercise setup again, and update the validation record.

@@ -10,6 +10,25 @@
   mistakes, and blunders in the move history, and shows each player's accuracy.
   PGN exports include the marks and evaluations.
 
+## 0.2.1 — 2026-12-28
+
+### New
+
+- **Install with one command.** `pipx install chess-line-interface` adds the
+  `chess-line` command, and `pipx upgrade chess-line-interface` updates it.
+
+### Improved
+
+- The installed `chess-line` command keeps games, preferences, and the companion
+  terminal in one folder for your user account, so `--resume` works from any folder.
+  An existing `.cli-games` folder where you launch is still used. Copies started
+  with `play.py` keep everything in the project folder, as before.
+- `--doctor` shows where your games are saved.
+
+### Development
+
+- Merging a new version publishes it to PyPI and creates its GitHub release.
+
 ## 0.2.0 — 2026-12-20
 
 ### New

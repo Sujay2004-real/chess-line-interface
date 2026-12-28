@@ -24,13 +24,13 @@ support comes from the terminal window hosting them.
 | --- | --- |
 | Reports Sixel or Kitty graphics | The PNG board opens in the same window |
 | Cannot display PNGs; compatible WezTerm or Kitty is already installed | The game opens there with the same options and save directory |
-| Cannot display PNGs; no compatible terminal is installed | A verified portable WezTerm is downloaded into `.cli-tools/`, then the game opens there |
+| Cannot display PNGs; no compatible terminal is installed | A verified portable WezTerm is downloaded into the tools folder, then the game opens there |
 | SSH session or Linux without a graphical desktop | Play continues in the client terminal using the text board if needed |
 
 Automatic downloads cover **Windows x64**, **macOS Intel / Apple Silicon**, and
 **Linux x64**. The pinned official WezTerm release is approximately 63 MB on
 Windows, 98 MB on macOS, or 47 MB on Linux; its size and SHA-256 are checked before
-extraction. Downloads and the game's terminal configuration stay in `.cli-tools/`.
+extraction. Downloads and the game's terminal configuration stay in the [tools folder](#where-the-files-go).
 No administrator access, default-terminal changes, or system package manager is
 needed. Linux still needs its normal graphical desktop libraries; the AppImage
 is extracted so FUSE is not required. Other platforms can use an existing
@@ -41,14 +41,14 @@ started. A failed or interrupted setup prints an error and can be retried. To
 prepare the terminal ahead of time, check support, or keep your current window:
 
 ```sh
-python play.py --setup-terminal
-python play.py --doctor
-python play.py --no-terminal-setup
+chess-line --setup-terminal
+chess-line --doctor
+chess-line --no-terminal-setup
 ```
 
 After the Python dependencies are installed, `--doctor` only inspects setup and
 never downloads anything. `CHESS_LINE_TOOLS_DIR` can override the tools folder.
-Both `.venv/` and `.cli-tools/` are ignored by Git and excluded from releases.
+From a project copy, run `python play.py` with the same options.
 
 `--no-terminal-setup` uses a labeled, image-derived text preview when PNGs are
 unavailable. Compact text-only windows use letters for clarity. **F6** or
@@ -64,9 +64,9 @@ only with the corresponding supported protocol. Explicit renderer choices and
 | --- | --- |
 | `python` or `python3` is missing | Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/), then reopen your terminal |
 | First setup cannot reach the internet | Retry online; use `--setup-terminal` ahead of time to prepare the companion terminal |
-| You want to play without opening another window | Use `python play.py --no-terminal-setup` or `python play.py --ascii` |
-| The companion window cannot start | Run `python play.py --doctor`; inspect `.cli-tools/terminal-launch.log` and use text mode while investigating |
-| The installed terminal folder is incomplete | Rename that version's folder inside `.cli-tools/`, then rerun `--setup-terminal` |
+| You want to play without opening another window | Use `chess-line --no-terminal-setup` or `chess-line --ascii` |
+| The companion window cannot start | Run `chess-line --doctor`; inspect `terminal-launch.log` in the tools folder and use text mode while investigating |
+| The installed terminal folder is incomplete | Rename that version's folder inside the tools folder, then rerun `--setup-terminal` |
 | Pieces look cramped | Enlarge the window to at least 120 columns × 44 rows |
 | You're connected over SSH | Graphics must be supported by the terminal on your own computer; the launcher does not install a desktop terminal on the server |
 | Your platform has no automatic download | Run in an existing Sixel/Kitty terminal, or choose text mode |
@@ -75,13 +75,21 @@ only with the corresponding supported protocol. Explicit renderer choices and
 
 | Folder | Purpose |
 | --- | --- |
-| `.venv/` | Python and image dependencies for this copy of the project |
-| `.cli-tools/` | Verified companion terminal, its game configuration, and startup log |
-| `.cli-games/` | Local saves and PGN exports |
+| Tools | Verified companion terminal, its game configuration, and startup log |
+| Games | Local saves, PGN exports, and the remembered theme |
 
-The included launchers use the project folder. Installed `chess-line` commands
-use the current directory. Override tools with `CHESS_LINE_TOOLS_DIR` and saves
-with `--data-dir PATH`. These local folders are ignored by Git.
+The installed `chess-line` command keeps both in your user account's data folder:
+
+| System | Location |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\chess-line-interface\` |
+| macOS | `~/Library/Application Support/chess-line-interface/` |
+| Linux | `~/.local/share/chess-line-interface/` |
+
+A project copy started with `play.py`, `play.cmd`, or `play.sh` keeps everything in
+the project folder: `.cli-tools/`, `.cli-games/`, and `.venv/` for its Python
+dependencies. Run `chess-line --doctor` to see the folders in use. Override tools with `CHESS_LINE_TOOLS_DIR` and saves
+with `--data-dir PATH`. The project folders are ignored by Git.
 
 ## What has been checked
 

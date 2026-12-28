@@ -199,8 +199,8 @@ def test_launch_preserves_arguments_and_waits_for_graphics_confirmation(tmp_path
     setup.relaunch_with_graphics(arguments, root=root)
     command = captured["command"]
     index = command.index(sys.executable)
-    assert command[index : index + 3] == [sys.executable, "-m", "chess_line_interface"]
-    assert command[index + 3 : -2] == arguments
+    assert command[index : index + 4] == [sys.executable, "-P", "-m", "chess_line_interface"]
+    assert command[index + 4 : -2] == arguments
     assert captured["options"]["cwd"] == Path.cwd()
     assert captured["options"]["env"]["CHESS_LINE_TOOLS_DIR"] == str(root)
     assert "TMUX" not in captured["options"]["env"]
