@@ -110,13 +110,16 @@ Run one file with `pytest tests/test_clocks.py`, or matching tests with
 | `src/chess_line_interface/storage.py` | Atomic JSON saves, theme preferences, and PGN import/export |
 | `src/chess_line_interface/paths.py` | Save and tools folders for installed and project copies |
 | `src/chess_line_interface/themes.py` | Shared interface and board color palettes |
-| `src/chess_line_interface/artwork.py` | PNG composition and terminal graphics selection |
+| `src/chess_line_interface/artwork.py` | Drawing the board, clocks, and title, and choosing terminal graphics |
+| `src/chess_line_interface/picture.py` | The widget that shows a picture and redraws parts of it |
+| `src/chess_line_interface/sixel.py` | Sixel encoding |
+| `src/chess_line_interface/blocks.py` | Pictures made of colored block characters |
 | `src/chess_line_interface/terminal_setup.py` | Verified terminal setup and startup handoff |
 | `src/chess_line_interface/widgets.py` | Board, clocks, and score sheet |
-| `src/chess_line_interface/screens.py` | New game, help, load, and promotion dialogs |
+| `src/chess_line_interface/screens.py` | Menu, new game, help, load, and promotion dialogs |
 | `src/chess_line_interface/app.py` | Keyboard and mouse interaction |
 | `src/chess_line_interface/app.tcss` | Theme and responsive terminal layout |
-| `scripts/` | Documentation images and the Rust build |
+| `scripts/` | Board artwork, documentation images, and the Rust build |
 | `tests/` | Rules, clocks, saves, graphics, setup, and interaction checks |
 | `docs/` | Player guides and release validation |
 
@@ -128,7 +131,7 @@ choice is written to the preferences file.
 ## Update the visual documentation
 
 Every image in the README and the guides, including the demo recording, is generated
-from the real app and its bundled PNG pieces. Install the documentation renderer and
+from the real app and its bundled artwork. Install the documentation renderer and
 build a copy to look at first:
 
 ```sh
@@ -137,15 +140,16 @@ python scripts/build_media.py --output-dir build/media-preview
 ```
 
 Open the images to check that they are legible, then run
-`python scripts/build_media.py` to update `docs/`. It takes about a minute. The analysis
+`python scripts/build_media.py` to update `docs/`. It takes about three minutes. The analysis
 scenes need [Stockfish](https://stockfishchess.org/download/) on your PATH, or pass
 `--stockfish PATH`.
 
 | Script | What it makes |
 | --- | --- |
-| `build_media.py` | Everything below, plus the cover, the screenshots, and the demo GIF |
+| `build_media.py` | The pictures below, plus the cover, the screenshots, and the demo GIF |
 | `capture_demo.py` | Terminal layouts as SVG |
 | `build_theme_media.py` | Board previews, theme picker, and palette charts |
+| `build_board_art.py` | The app's own pieces and wood grain, only needed when changing them |
 | `terminal_svg.py` | Not run directly; draws borders without gaps between rows |
 
 To show a new feature in the demo, add a scene to `record_demo` in `build_media.py`:

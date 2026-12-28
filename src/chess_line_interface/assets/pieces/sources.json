@@ -1,113 +1,29 @@
 {
-  "revision": "bfb9315cd44d22c4a3ccc883ab4c0b42e902557e",
-  "files": [
-    {
-      "file": "wK.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/wK.png",
-      "sha256": "4cdcdd4680a0d527891fb3c831f214de39eee19f43efa13d0c4c54ccd600ab09",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "wQ.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/wQ.png",
-      "sha256": "05cb6801d02f39363977f6d7ae9a40f605b2aa69866e9086868c08e1df17f875",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "wR.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/wR.png",
-      "sha256": "175ea2252a01052113dff85380e8237246448c762ae303ae2a348d971ba0800b",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "wB.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/wB.png",
-      "sha256": "c10edcf5ff649c7e89eb91e31a167c9b37c3febae9634caeec472abddaf89bb9",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "wN.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/wN.png",
-      "sha256": "539d3d56e9e6486f9f326e6110f723b83c78a3a41bd468f7155ff124ccb0718b",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "wP.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/wP.png",
-      "sha256": "9bf2286c59507adb7a6045c212a6b92a9defd7e9a5bbae30e82bb83216c43cb1",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "bK.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/bK.png",
-      "sha256": "c3addc101ab6f2165857fcd799a5ac728d78f6823d7004c1c7548cb62b84e05c",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "bQ.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/bQ.png",
-      "sha256": "4071a8569386152a6286a5597ea79039c10f539808433247b3b7d98425f25712",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "bR.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/bR.png",
-      "sha256": "2f94d399fcd37abfa483e282c93aceddbd56780ea325b07fa66ad9a5ce6268f4",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "bB.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/bB.png",
-      "sha256": "670d669100cf7cfd08c2729d9bebb01b5a4e42dc376e6cb502afe4f05fb4a600",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "bN.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/bN.png",
-      "sha256": "bd7f71976cd28a7bc0479b551031cde53ede5b5e454d612222c2a184779dfd9a",
-      "size": [
-        80,
-        80
-      ]
-    },
-    {
-      "file": "bP.png",
-      "source": "https://raw.githubusercontent.com/oakmac/chessboardjs/bfb9315cd44d22c4a3ccc883ab4c0b42e902557e/website/img/chesspieces/wikipedia/bP.png",
-      "sha256": "a375ca340e6c5ad22245a9da1d2ba99e6d27013c6af06423ee1480fb92f17c49",
-      "size": [
-        80,
-        80
-      ]
-    }
-  ]
+  "source": "python-chess 1.11.2, chess.svg.PIECES",
+  "sha256": {
+    "carved/wK.png": "cce6423bd5975187d86dfc3a43e2fa8d990c6c9c0b1a85601c94702e0bfd3a22",
+    "carved/wQ.png": "46dcd3d90c9fc19c7384543e185be9d9245fb9877d76e49ae7517fb8659e532d",
+    "carved/wR.png": "82fa228097413b2d2dfdb37e8da24e6d3c9669f2a36496b939b9ae332382f8cd",
+    "carved/wB.png": "4189ce6b7f2b5b72509f8c7660377fda81f750ad87b5cb20d3c79b6fd4b23043",
+    "carved/wN.png": "f21f1560209511131f97253e15a5b5b8b4fc64601a32e8b4dde5bddcd58b5d0c",
+    "carved/wP.png": "4abcc75d6f8fed0ef45514dd74575a88d2614befd4d445434aad1f25400827d8",
+    "carved/bK.png": "66fd2d573e35186e68061cd9f1dabc961848e706afef3caa1aa0f1356a4c437d",
+    "carved/bQ.png": "dc13ffc91c93be5443f1b7226643d6c71f6581707030280b3e12d1b7dbc1e2f4",
+    "carved/bR.png": "686f1bdaa94fe661e16f4a6d05deeddb606d4b743a75a4a88598882e216676f5",
+    "carved/bB.png": "3758fd4416429f9539f39cc50625cbf16de10e639bfe8b900732da69359fa449",
+    "carved/bN.png": "aef58f82dda9a56514e53c4c3d09f2305c844917b79afd357cc40d641ca6cd70",
+    "carved/bP.png": "8798d5ddae8ea6c8105e69313541f067a63361d5bd9b524314e4c163bada4fc0",
+    "flat/wK.png": "7594a836f4a01d77bd8be0aca0f62b3be572760847606ead0e5ae680f7c623e2",
+    "flat/wQ.png": "b55f2e9798aaaacce0319c55e1d109a7b754adb42d9e6304486f20688015e461",
+    "flat/wR.png": "1fd890506c8776ff53ee69dffb2a81b52eba86493968bd879da1aede0c28b74d",
+    "flat/wB.png": "dae15c78c1582135a6818483cf68242270472ae490bc39c0b6bc7ba714625382",
+    "flat/wN.png": "25405e63e342f850e48ad04795ebf2c5d35dbfe23f373543911a84f153884ab2",
+    "flat/wP.png": "e5a768dd07ea53590bf47cb0aeb37e873a11757c9b22928ed142cb68a67e2f4f",
+    "flat/bK.png": "ceda1c70d1aed9121cc941601000f41d061131626d310d59ad87d934b16ad985",
+    "flat/bQ.png": "272e19337a3f9de8e9372f61c4dfdaf7756a493a85b8007a7fec3f0171c55c4f",
+    "flat/bR.png": "1812b1921c9427936ec6286ce076c0495ad50409861b8e049f02d1175a90e0a0",
+    "flat/bB.png": "81b6b83e198b51290c4e03f3f7c5e71b5d8d1cb9a65a42fe27065a53d62da932",
+    "flat/bN.png": "d51abb16b5dccd9993c7c8a75976a6228abbb21f6a046fb8af7c60896c699c20",
+    "flat/bP.png": "f4b27db4e632f428ab11c9b7fbc7c25e8f9d24933dfcac2177fa4ce3e1723b4f"
+  }
 }

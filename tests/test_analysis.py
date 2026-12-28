@@ -264,7 +264,7 @@ async def test_game_review_marks_the_moves_and_opens_the_mistake(
         await pilot.press("enter")
         assert app.review_ply == ply
         history = app.main_query("#score-sheet", object)
-        assert str(history.get_option_at_index(2).prompt) == "2. Qg4 ??"
+        assert history.moves[2] == "Qg4 ??"
         await pilot.press("ctrl+home")
         for _ in range(3):
             await pilot.press("ctrl+right")

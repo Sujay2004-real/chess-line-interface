@@ -5,7 +5,7 @@
 # Chess Line Interface
 
 **CLI — chess at the speed of your terminal.** Play a friend on one computer
-or an offline Stockfish opponent, with large PNG pieces, real clocks, and room to
+or an offline Stockfish opponent, with carved pieces on a wooden board, real clocks, and room to
 explore the game afterwards.
 
 [![Tests](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml/badge.svg)](https://github.com/Sujay2004-real/chess-line-interface/actions/workflows/ci.yml)
@@ -32,7 +32,7 @@ chess-line
 Update later with `pipx upgrade chess-line-interface`. If you use
 [uv](https://docs.astral.sh/uv/), `uvx chess-line-interface` plays without installing.
 
-Choose a time format and select **Start game**. Type `e4` and press Enter, or click
+Choose **New game**, pick a time format, and select **Start game**. Type `e4` and press Enter, or click
 a piece and its destination. **F2** starts or pauses the clock; **F1** opens help.
 
 If your terminal cannot display PNGs, the game reuses an installed compatible
@@ -79,17 +79,19 @@ installed `chess-line` command; from a project copy, use `.\play.cmd` or
 application's layout and interactions; it is not a recording of a desktop
 terminal. [View the still image](docs/media/demo-still.png).*
 
+[![The menu at launch: resume a game, start one, load a save, choose a theme, or read the help](docs/media/menu.png)](docs/media/menu.png)
+
 | Pick your pace | Fit your terminal |
 | :---: | :---: |
 | [![New game and clock settings](docs/media/time-settings.png)](docs/media/time-settings.png) | [![Compact text board at 80 columns and 24 rows](docs/media/compact.png)](docs/media/compact.png) |
-| Thirty presets and custom clock rules | PNG graphics when available; a readable text fallback |
+| Thirty presets and custom clock rules | PNG graphics when available; a colored-block board elsewhere |
 
 ## What you can do
 
 | Feature | What you can do |
 | --- | --- |
 | Local two-player chess | Share a keyboard; use algebraic moves, coordinates, or the mouse |
-| A visible board | Large bundled PNG pieces, legal-move highlights, board flipping, and resizing |
+| A board worth looking at | Carved pieces on wood that fill the window, sliding moves, highlights for legal moves, the last move, and check |
 | Your kind of clock | Untimed, bullet, blitz, rapid, classical, tournament stages, increments, delays, hourglass, per-move, and correspondence |
 | Standard chess rules | Castling, en passant, underpromotion, checkmate, stalemate, and draw handling |
 | Chess960 | Any of the 960 starting positions, by number or at random, with Chess960 castling |
@@ -165,10 +167,10 @@ after each completed move. [All presets and clock rules →](docs/TIME_CONTROLS.
 
 ## Make it yours
 
-Press **F7**, click **Theme**, or type `/theme` to choose a color scheme.
+Press **F7**, choose **Theme** in the menu, or type `/theme` to choose a color scheme.
 Browse to preview it, press Enter to keep it, or Escape to cancel.
 
-Choose **Forest**, **Midnight**, **Walnut**, **Plum**, **Parchment** (a light theme),
+Choose **Walnut**, **Forest**, **Midnight**, **Plum**, **Parchment** (a light theme),
 or **High Contrast**. Each theme coordinates the board, highlights, clocks, and
 dialogs, including text and ASCII boards. Your choice is remembered for later launches.
 
@@ -184,7 +186,7 @@ chess-line --list-themes
 
 ### Color palettes
 
-All **20 interface and board colors** for each theme, with labeled swatches and
+All **24 interface and board colors** for each theme, with labeled swatches and
 exact hex values. Click the chart for a scalable view.
 
 [![All six themes with complete labeled color palettes and hex values](docs/media/themes/palettes.png)](docs/media/themes/palettes.svg)
@@ -192,16 +194,16 @@ exact hex values. Click the chart for a scalable view.
 ### Board previews
 
 See every color scheme on the same board, after **1. e4 e5 2. Nf3**.
-These are app-rendered previews with the actual bundled PNG pieces.
+These are app-rendered previews with the actual bundled artwork.
 Click a preview to view it at full size.
 
-| Forest — green and gold | Midnight — navy and blue |
+| Walnut — wood and brass | Forest — green and gold |
 | :---: | :---: |
-| [![Forest theme: green board and golden accents](docs/media/themes/forest.png)](docs/media/themes/forest.png) | [![Midnight theme: cool blue board and navy panels](docs/media/themes/midnight.png)](docs/media/themes/midnight.png) |
+| [![Walnut theme: warm brown panels and wood-toned squares](docs/media/themes/walnut.png)](docs/media/themes/walnut.png) | [![Forest theme: green board and golden accents](docs/media/themes/forest.png)](docs/media/themes/forest.png) |
 
-| Walnut — wood and amber | Plum — violet and lavender |
+| Midnight — navy and blue | Plum — violet and lavender |
 | :---: | :---: |
-| [![Walnut theme: warm brown panels and wood-toned squares](docs/media/themes/walnut.png)](docs/media/themes/walnut.png) | [![Plum theme: violet panels and lavender squares](docs/media/themes/plum.png)](docs/media/themes/plum.png) |
+| [![Midnight theme: cool blue board and navy panels](docs/media/themes/midnight.png)](docs/media/themes/midnight.png) | [![Plum theme: violet panels and lavender squares](docs/media/themes/plum.png)](docs/media/themes/plum.png) |
 
 | Parchment — light cream and brown | High Contrast — black and yellow |
 | :---: | :---: |
@@ -217,12 +219,12 @@ board squares, and move highlights. **F7** opens the live picker in the app.
 | --- | --- | --- | --- |
 | F1 | Help | F4 | New game |
 | F2 | Start / pause / resume | F5 | Flip board |
-| F3 | Replay / live board | F6 | PNG pieces / letters |
+| F3 | Replay / live board | F6 | Pictures / letters |
 | F8 | Offer or claim a draw | Ctrl+E | Export PGN |
 | Ctrl+S | Save | Ctrl+Q | Save and quit |
 | F7 | Choose theme | Ctrl+O | Load |
 | F10 | Analyze | Ctrl+T | Hint |
-| Ctrl+R | Review the game | | |
+| Ctrl+R | Review the game | F12 | Menu |
 
 Use `/save evening` and `/export evening` to keep a game, or launch with
 `chess-line --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)
@@ -242,7 +244,7 @@ These are being built and are **not in version 0.3.0**:
 
 - **Lichess** — online games and puzzles. ([#6](https://github.com/Sujay2004-real/chess-line-interface/pull/6))
 - **One-command install** — the app, Python, and Stockfish together.
-- **Richer graphics** — a sharper, livelier board and a home screen.
+- **Richer graphics** — the wooden board, moving pieces, and home screen shown here.
 
 Have another idea? [Suggest a feature](https://github.com/Sujay2004-real/chess-line-interface/issues/new/choose).
 
@@ -268,5 +270,6 @@ New here? Start with the [contributing guide](CONTRIBUTING.md).
 [Textual](https://github.com/Textualize/textual), [Pillow](https://github.com/python-pillow/Pillow),
 and [textual-image](https://github.com/lnqs/textual-image).
 
-The Cburnett chess artwork is by Colin M. L. Burnett, used under CC BY-SA 3.0.
+The chess pieces are carved from the Cburnett set by Colin M. L. Burnett, used under CC BY-SA 3.0.
+The Spectral typeface is by Production Type, used under the SIL Open Font License.
 See [third-party notices](THIRD_PARTY_NOTICES.md) and [visual asset credits](docs/media/README.md).

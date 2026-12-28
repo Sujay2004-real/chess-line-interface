@@ -5,7 +5,7 @@
 ## Make your move
 
 - Type **e4**, **Nf3**, **O-O**, or **e2e4**, then press Enter.
-- Click a piece and a highlighted destination. Promotions open a piece chooser.
+- Click a piece and a highlighted destination, or drag the piece there. Promotions open a piece chooser.
 - Or Tab to the board, use the arrow keys, and press Enter/Space to select and move.
 - **F5** flips the board. **F6** switches to ASCII pieces: uppercase White,
   lowercase Black. Use `--ascii` to choose letters from the command line.
@@ -13,6 +13,16 @@
 Legal moves, checks, castling, en passant, promotions (including underpromotion),
 checkmate, stalemate, and standard automatic draw conditions use python-chess.
 In a local two-player game, both humans share the keyboard. No account is needed.
+
+## The menu
+
+The app opens with a menu: resume an unfinished game, start a new one, load a save,
+choose a theme, or read the help. Press **F12**, click **Menu**, or type `/menu` to open
+it again during a game. Use Up/Down and Enter, or click. **Escape** closes it.
+
+The board takes all the height of the window. Beside it are both clocks, the pieces each
+player has taken, and the score sheet. In windows narrower than 72 columns the score sheet
+is hidden and the clocks move below the board.
 
 ## Play against the computer
 
@@ -55,19 +65,19 @@ game uses python-chess, with identical results. See
 
 ## Choose a color theme
 
-Press **F7**, click **Theme** in the toolbar, or enter `/theme` (also `/themes`).
+Press **F7**, choose **Theme** in the menu, or enter `/theme` (also `/themes`).
 Use Up/Down to preview a theme across the interface and board. Press **Enter** or
 **Use theme** to keep it; **Escape** or **Cancel** restores your previous colors.
 As with other dialogs, a running game clock continues while the picker is open.
 
 | Theme ID | Appearance |
 | --- | --- |
-| `forest` | Original dark green interface, cream and green squares, golden accents |
+| `walnut` | Dark wood interface, maple and walnut squares, brass accents |
+| `forest` | Dark green interface, cream and green squares, golden accents |
 | `midnight` | Navy interface, cool blue squares, icy blue accents |
-| `walnut` | Warm brown interface, wood-toned squares, amber accents |
 | `plum` | Violet interface, lavender squares, lilac accents |
-| `parchment` | Light cream interface, brown text, sand-colored squares |
-| `high-contrast` | Black interface, bright text, gray squares, yellow accents |
+| `parchment` | Light cream interface, brown text, pale oak squares |
+| `high-contrast` | Black interface, bright text, flat gray squares, yellow accents |
 
 Select directly with `/theme midnight`, or choose at startup:
 
@@ -80,7 +90,7 @@ The picker and `/theme NAME` remember your selection in
 **`settings/preferences.json`**, inside the same save folder as your
 games. A startup `--theme` overrides that preference for the current launch.
 Preferences are separate from saved games and PGN files. Theme changes preserve
-your game, replay position, and selected piece, and work with PNG, text, and ASCII boards.
+your game, replay position, and selected piece, and work with picture, block, and ASCII boards.
 
 [View all six themes, exact palette swatches, and the picker →](THEMES.md)
 
@@ -91,9 +101,9 @@ play. Closing with **Ctrl+Q** saves first. Each game also has an archive named
 `game-<id>.json`; starting another game preserves that archive.
 
 If the last game has no result, because you quit or the app or computer stopped,
-the next launch offers to **resume** it. It opens paused, with at most the last five
+the menu at the next launch offers to **resume** it. It opens paused, with at most the last five
 seconds of clock time missing. Choose **New game** to leave it for later; it stays
-under **Load**. A launch option that sets up a game, such as `--time`, skips the offer.
+under **Load a game**. A launch option that sets up a game, such as `--time`, skips the offer.
 
 ```text
 /save evening
@@ -125,10 +135,9 @@ such as `import-1`.
 
 ## Replay and explore
 
-Click a move in **Move history** to jump straight to that position. With the
-keyboard, Tab to the list, use Up/Down to highlight a move, and press Enter.
-On compact terminals, choose **Show moves** to open the list without pausing
-play. Selecting a move enters review and pauses pausable clocks.
+Click a move on the score sheet to jump straight to that position. With the
+keyboard, Tab to the sheet, use the arrow keys to highlight a move, and press Enter.
+Selecting a move enters review and pauses pausable clocks.
 
 **F3** also enters review. **Ctrl+Left/Right** steps a half-move. Move zero is
 the starting position; move eight means eight half-moves, or four complete turns.
@@ -150,7 +159,7 @@ Now type moves to explore the new line. The actual game is still stored as `main
 
 `/undo` removes a move from a named variation. To branch from an earlier position
 in a variation, pick a move or use `/goto`, then create another named branch.
-Choose **Back to live game**, press **F3**, or type `/live` to leave review.
+Choose **Back**, press **F3**, or type `/live` to leave review.
 Press **F2** to resume a paused clock. Branches are untimed and saved with the game.
 
 ## Analyze a position
@@ -165,9 +174,8 @@ you see:
 - An **evaluation bar** beside the board. The more White is winning, the more of
   it is white. The score above it is in pawns: `+1.50` favors White, `-1.50`
   favors Black, and `M3` means White can force mate in three.
-- The **best move**, highlighted on the board and named above it.
-- Stockfish's **top three lines** above the move history. On compact terminals,
-  choose **Show moves** if the list is hidden.
+- The **best move**, drawn as an arrow on the board and named beside it.
+- Stockfish's **top three lines** above the score sheet.
 
 [![Analysis with the evaluation bar, best move, and engine lines](media/analysis.png)](media/analysis.png)
 
@@ -185,7 +193,8 @@ worth moving; the second shows the move. Your clock keeps running.
 
 Press **Ctrl+R**, or type `/review game`, to have Stockfish check every move. A
 typical game takes about half a minute, and you can keep looking around meanwhile.
-The summary shows each player's accuracy and lists the moves that hurt most.
+The summary draws White's chances over the whole game, shows each player's accuracy,
+and lists the moves that hurt most.
 Choose one to see it on the board with the move Stockfish preferred.
 
 | Mark | Meaning | Winning chances lost |
@@ -201,7 +210,7 @@ Lichess publishes; a player's accuracy here is the plain average of their moves,
 and searches are short, so numbers can differ a little from other sites and
 between runs.
 
-The marks stay in the move history while the game is open, and `/export` adds them
+The marks stay on the score sheet while the game is open, and `/export` adds them
 and the evaluations to the PGN. JSON saves do not store a review; press **Ctrl+R**
 to run it again.
 
@@ -214,9 +223,10 @@ to run it again.
 | F3 | Review / return to live board |
 | F4 | New game and time settings |
 | F5 | Flip board |
-| F6 | PNG pieces / ASCII |
+| F6 | Pictures / ASCII |
 | F7 | Choose and preview a color theme |
 | F10 | Turn analysis on / off |
+| F12 | Menu |
 | Ctrl+T | Hint |
 | Ctrl+R | Review the whole game |
 | Ctrl+S | Save |

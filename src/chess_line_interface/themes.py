@@ -23,7 +23,6 @@ class ColorTheme:
     border: str
     button: str
     button_hover: str
-    active_panel: str
     error: str
     light_square: str
     dark_square: str
@@ -33,6 +32,12 @@ class ColorTheme:
     cursor_square: str
     check_square: str
     target: str
+    frame: str
+    inlay: str
+    paper: str
+    paper_line: str
+    ink: str
+    flat: bool = False  # Plain squares and pieces instead of wood grain and carving.
 
     def as_textual_theme(self) -> Theme:
         return Theme(
@@ -54,7 +59,6 @@ class ColorTheme:
                 "cli-border": self.border,
                 "cli-button": self.button,
                 "cli-button-hover": self.button_hover,
-                "cli-active-panel": self.active_panel,
                 "foreground-muted": self.muted,
                 "border": self.accent,
                 "border-blurred": self.border,
@@ -71,10 +75,10 @@ class ColorTheme:
                 "input-cursor-foreground": self.on_accent,
                 "input-selection-background": self.button_hover,
                 "input-selection-foreground": self.foreground,
-                "footer-background": self.surface,
+                "footer-background": self.background,
                 "footer-key-foreground": self.accent,
                 "footer-description-foreground": self.muted,
-                "footer-item-background": self.surface,
+                "footer-item-background": self.background,
                 "footer-item-foreground": self.foreground,
             },
         )
@@ -82,9 +86,39 @@ class ColorTheme:
 
 THEMES = (
     ColorTheme(
+        id="walnut",
+        label="Walnut",
+        description="A maple and walnut board, brass details, and a paper score sheet.",
+        dark=True,
+        background="#19110D",
+        surface="#241812",
+        panel="#2A1C14",
+        foreground="#F1E3CC",
+        muted="#B0967A",
+        accent="#E9B75E",
+        on_accent="#2A1A0E",
+        border="#5A3D28",
+        button="#3A281C",
+        button_hover="#573C29",
+        error="#F0917C",
+        light_square="#DDB980",
+        dark_square="#7C4A2B",
+        last_light="#E8BE5C",
+        last_dark="#B07E35",
+        selected_square="#EFC459",
+        cursor_square="#F6E3B4",
+        check_square="#CB4A33",
+        target="#FAE096",
+        frame="#4B2A1A",
+        inlay="#DDB26C",
+        paper="#EFE2C6",
+        paper_line="#E3D3B1",
+        ink="#2A1D12",
+    ),
+    ColorTheme(
         id="forest",
         label="Forest",
-        description="The original green board, cream pieces, and golden accents.",
+        description="A green-stained board with golden accents.",
         dark=True,
         background="#101B15",
         surface="#17251D",
@@ -96,7 +130,6 @@ THEMES = (
         border="#52735B",
         button="#22362A",
         button_hover="#334E3B",
-        active_panel="#27392B",
         error="#F0A28D",
         light_square="#E1D7BC",
         dark_square="#7F9B85",
@@ -106,11 +139,16 @@ THEMES = (
         cursor_square="#AAC7BA",
         check_square="#D78674",
         target="#526D58",
+        frame="#2B4433",
+        inlay="#D9B56C",
+        paper="#EFE8D2",
+        paper_line="#E2DABF",
+        ink="#1F2A20",
     ),
     ColorTheme(
         id="midnight",
         label="Midnight",
-        description="Deep navy panels, a cool blue board, and icy highlights.",
+        description="A blue-stained board, deep navy panels, and icy highlights.",
         dark=True,
         background="#101927",
         surface="#18263A",
@@ -122,7 +160,6 @@ THEMES = (
         border="#48617A",
         button="#263D56",
         button_hover="#375875",
-        active_panel="#29465D",
         error="#F0A08B",
         light_square="#DDE7F1",
         dark_square="#7F9EBB",
@@ -132,37 +169,16 @@ THEMES = (
         cursor_square="#B1D8DC",
         check_square="#DA8F87",
         target="#3E596E",
-    ),
-    ColorTheme(
-        id="walnut",
-        label="Walnut",
-        description="Warm wood tones, a tan board, and soft amber accents.",
-        dark=True,
-        background="#211A16",
-        surface="#2E231C",
-        panel="#362920",
-        foreground="#F3E7D5",
-        muted="#C1AA94",
-        accent="#E2AD74",
-        on_accent="#302216",
-        border="#785A42",
-        button="#4A3528",
-        button_hover="#624934",
-        active_panel="#563D29",
-        error="#F0A18B",
-        light_square="#EED9B7",
-        dark_square="#B38A63",
-        last_light="#E7D18A",
-        last_dark="#C2AE6B",
-        selected_square="#EAB96D",
-        cursor_square="#B9CBAB",
-        check_square="#D79078",
-        target="#694C36",
+        frame="#22364F",
+        inlay="#9CC6EA",
+        paper="#E9EEF4",
+        paper_line="#D8E1EB",
+        ink="#1A2736",
     ),
     ColorTheme(
         id="plum",
         label="Plum",
-        description="Dark violet panels, lavender squares, and lilac accents.",
+        description="A lavender board, dark violet panels, and lilac accents.",
         dark=True,
         background="#1C1526",
         surface="#292037",
@@ -174,7 +190,6 @@ THEMES = (
         border="#715786",
         button="#42334F",
         button_hover="#594069",
-        active_panel="#493558",
         error="#F1A0AC",
         light_square="#E9E0EF",
         dark_square="#A38BAF",
@@ -184,11 +199,16 @@ THEMES = (
         cursor_square="#A7CFD0",
         check_square="#DC8C9C",
         target="#654774",
+        frame="#432E57",
+        inlay="#CFA9E6",
+        paper="#F0E8F4",
+        paper_line="#E2D6EA",
+        ink="#2B1D38",
     ),
     ColorTheme(
         id="parchment",
         label="Parchment",
-        description="A light cream interface with brown text and a sand-colored board.",
+        description="A light cream interface with brown text and a pale oak board.",
         dark=False,
         background="#F3EBDD",
         surface="#E5D7BF",
@@ -200,7 +220,6 @@ THEMES = (
         border="#B8A487",
         button="#DDCBAA",
         button_hover="#CDB894",
-        active_panel="#E3D0A6",
         error="#A33732",
         light_square="#FAECD2",
         dark_square="#BA9969",
@@ -210,11 +229,16 @@ THEMES = (
         cursor_square="#BCCDBB",
         check_square="#DF9581",
         target="#614625",
+        frame="#A97C48",
+        inlay="#FFF1D0",
+        paper="#FFFAEE",
+        paper_line="#F1E6CF",
+        ink="#352B24",
     ),
     ColorTheme(
         id="high-contrast",
         label="High Contrast",
-        description="Black panels, bright text, a gray board, and yellow highlights.",
+        description="Flat gray squares and plain pieces, with yellow highlights.",
         dark=True,
         background="#0B0B0B",
         surface="#151515",
@@ -226,7 +250,6 @@ THEMES = (
         border="#A7A7A7",
         button="#333333",
         button_hover="#505050",
-        active_panel="#3B3520",
         error="#FF9CA1",
         light_square="#F3F3F3",
         dark_square="#929292",
@@ -236,6 +259,12 @@ THEMES = (
         cursor_square="#85D9F0",
         check_square="#EE929C",
         target="#2A2A2A",
+        frame="#262626",
+        inlay="#FFFFFF",
+        paper="#151515",
+        paper_line="#2A2A2A",
+        ink="#FFFFFF",
+        flat=True,
     ),
 )
 

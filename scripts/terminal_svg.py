@@ -30,6 +30,22 @@ BLOCKS = {
     "▕": (7 / 8, 0, 1, 1),
     **{block: (0, 1 - i / 8, 1, 1) for i, block in enumerate("▁▂▃▄▅▆▇", start=1)},
 }
+# Quarter blocks as the halves and quarters they consist of.
+_QUARTERS = {
+    "▘": (0, 0, 1 / 2, 1 / 2),
+    "▝": (1 / 2, 0, 1, 1 / 2),
+    "▖": (0, 1 / 2, 1 / 2, 1),
+    "▗": (1 / 2, 1 / 2, 1, 1),
+}
+QUADRANTS = {
+    **{block: (part,) for block, part in _QUARTERS.items()},
+    "▚": (_QUARTERS["▘"], _QUARTERS["▗"]),
+    "▞": (_QUARTERS["▝"], _QUARTERS["▖"]),
+    "▛": (BLOCKS["▀"], _QUARTERS["▖"]),
+    "▜": (BLOCKS["▀"], _QUARTERS["▗"]),
+    "▙": (BLOCKS["▄"], _QUARTERS["▘"]),
+    "▟": (BLOCKS["▄"], _QUARTERS["▝"]),
+}
 # Light box-drawing characters as the cell edges their lines reach.
 LINES = {
     "─": "LR",
@@ -52,7 +68,7 @@ LINES = {
     "╶": "R",
     "╷": "D",
 }
-DRAWABLE = frozenset(BLOCKS) | frozenset(LINES)
+DRAWABLE = frozenset(BLOCKS) | frozenset(QUADRANTS) | frozenset(LINES)
 
 
 def _shape(character: str, count: int, x: float, y: float, w: float, h: float) -> dict[str, str]:
@@ -69,6 +85,14 @@ def _shape(character: str, count: int, x: float, y: float, w: float, h: float) -
         )
         return {"d": path, "shape-rendering": "crispEdges"}
     path = ""
+    if character in QUADRANTS:
+        for i in range(count):
+            for left, top, right, bottom in QUADRANTS[character]:
+                path += (
+                    f"M{x + (i + left) * w:.2f} {y + top * h:.2f}H{x + (i + right) * w:.2f}"
+                    f"V{y + bottom * h:.2f}H{x + (i + left) * w:.2f}Z"
+                )
+        return {"d": path, "shape-rendering": "crispEdges"}
     for i in range(count):
         cx, cy = x + (i + 0.5) * w, y + h / 2
         half = STROKE / 2

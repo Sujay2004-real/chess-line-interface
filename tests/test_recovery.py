@@ -4,13 +4,13 @@ import json
 import os
 
 import pytest
-from textual.widgets import Static
+from textual.widgets import OptionList, Static
 
 from chess_line_interface import __main__ as cli
 from chess_line_interface import storage
 from chess_line_interface.app import ChessApp
 from chess_line_interface.game import GameSession
-from chess_line_interface.screens import NewGameScreen, ResumeScreen
+from chess_line_interface.screens import HomeScreen, NewGameScreen
 from chess_line_interface.storage import GameStore, load_game
 from chess_line_interface.time_controls import parse_control
 
@@ -42,11 +42,11 @@ async def test_next_launch_offers_the_interrupted_game(tmp_path):
     GameStore(tmp_path).save(game)  # A crash leaves only the autosave behind.
     app = ChessApp(data_dir=tmp_path, renderer="blocks")
     async with app.run_test(size=(80, 24)) as pilot:
-        await reach(pilot, ResumeScreen)
+        await reach(pilot, HomeScreen)
         summary = str(app.screen.query_one("#resume-summary", Static).render())
         assert "Ana vs Ben" in summary
         assert "3 half-moves played, Black to move" in summary
-        assert app.screen.query_one("#resume-new").region.bottom <= 24
+        assert app.screen.query_one("#home-dialog").region.bottom <= 24
         await pilot.press("enter")
         await until(pilot, lambda: app.game.id == game.id)
         assert not app.game.clock.running
@@ -60,8 +60,8 @@ async def test_declining_keeps_the_interrupted_game(tmp_path):
     GameStore(tmp_path).save(game)
     app = ChessApp(data_dir=tmp_path, renderer="blocks")
     async with app.run_test(size=(120, 44)) as pilot:
-        await reach(pilot, ResumeScreen)
-        await pilot.press("escape")
+        await reach(pilot, HomeScreen)
+        await pilot.press("down", "enter")
         await reach(pilot, NewGameScreen)
         await pilot.click("#start-game")
         await until(pilot, lambda: app.game.id != game.id and app.game.clock.running)
@@ -78,7 +78,10 @@ async def test_finished_games_are_not_offered(tmp_path):
     GameStore(tmp_path).save(game)
     app = ChessApp(data_dir=tmp_path, renderer="blocks")
     async with app.run_test(size=(120, 44)) as pilot:
-        await reach(pilot, NewGameScreen)
+        await reach(pilot, HomeScreen)
+        menu = app.screen.query_one("#home-menu", OptionList)
+        assert [option.id for option in menu.options] == ["new", "load", "theme", "help", "quit"]
+        assert not app.screen.query("#resume-summary")
 
 
 async def test_opening_and_quitting_keeps_the_last_autosave(tmp_path):

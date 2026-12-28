@@ -6,14 +6,13 @@ Requires **Python 3.11+** and an interactive terminal. Start from PowerShell,
 Command Prompt, macOS Terminal, or your usual Linux terminal. Use at
 least **80 columns × 24 rows**; **120 × 44** or larger gives the board and clocks more room.
 
-## Large PNG pieces
+## The wooden board
 
-All twelve pieces are bundled as transparent PNG artwork and fill their board
-squares. First-launch setup installs the Python image libraries and, if needed,
+The board, pieces, and clocks are drawn as pictures. The artwork is bundled, so nothing is
+downloaded for it. First-launch setup installs the Python image libraries and, if needed,
 a compatible terminal. Afterwards, local play works offline. The board grows with the terminal
 window and keeps mouse targets, selection, last-move, and check highlights aligned.
-At 80 × 24, the toolbar collapses and move entry uses one line so the board can
-keep two terminal rows per square. Use the footer shortcuts, including **F4**
+At 80 × 24, move entry uses one line so the board can use nearly the whole height. Use the footer shortcuts, including **F4**
 for a new game and **F1** for help.
 
 The launcher probes the terminal window for **Sixel or Kitty graphics** before
@@ -22,7 +21,7 @@ support comes from the terminal window hosting them.
 
 | Current terminal | What happens |
 | --- | --- |
-| Reports Sixel or Kitty graphics | The PNG board opens in the same window |
+| Reports Sixel or Kitty graphics | The wooden board opens in the same window |
 | Cannot display PNGs; compatible WezTerm or Kitty is already installed | The game opens there with the same options and save directory |
 | Cannot display PNGs; no compatible terminal is installed | A verified portable WezTerm is downloaded into the tools folder, then the game opens there |
 | SSH session or Linux without a graphical desktop | Play continues in the client terminal using the text board if needed |
@@ -50,10 +49,13 @@ After the Python dependencies are installed, `--doctor` only inspects setup and
 never downloads anything. `CHESS_LINE_TOOLS_DIR` can override the tools folder.
 From a project copy, run `python play.py` with the same options.
 
-`--no-terminal-setup` uses a labeled, image-derived text preview when PNGs are
-unavailable. Compact text-only windows use letters for clarity. **F6** or
+Pieces slide to their squares in terminals with Sixel graphics, including WezTerm. With
+Kitty graphics and in text boards, moves appear at once.
+
+`--no-terminal-setup` draws the same board with small colored blocks when pictures are
+unavailable. Each piece carries its letter, and compact windows show only the letters. **F6** or
 `--ascii` switches to letters; uppercase is White and lowercase is Black.
-`--renderer blocks` explicitly chooses the text preview. For terminals whose
+`--renderer blocks` explicitly chooses the block board. For terminals whose
 auto-detection needs an override, use `--renderer sixel` or `--renderer kitty`
 only with the corresponding supported protocol. Explicit renderer choices and
 `--ascii` never trigger a terminal download or relaunch.

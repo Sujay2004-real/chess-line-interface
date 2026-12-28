@@ -4,30 +4,31 @@
 [Time controls](TIME_CONTROLS.md) · [Terminal setup](TERMINALS.md)
 
 Six coordinated color schemes change the interface, board, move highlights,
-clocks, and dialogs together. Themes work with PNG pieces, image-derived text
-graphics, and ASCII boards.
+clocks, and dialogs together. Each theme stains the
+same wood in its own colors, except High Contrast, which uses flat squares and plain
+pieces. Themes also work with the colored-block and ASCII boards.
 
 ## Choose your look
 
-Press **F7**, click **Theme** in the toolbar, or enter `/theme` (also `/themes`).
+Press **F7**, choose **Theme** in the menu (**F12**), or enter `/theme` (also `/themes`).
 Browse with **Up/Down** to preview the full interface. Press **Enter** or
 **Use theme** to remember your choice. **Escape**, **F7**, or **Cancel** restores
 the colors you had when you opened the picker.
 
 | Theme ID | Appearance |
 | --- | --- |
-| `forest` | Original green interface and board, cream squares, golden accents |
+| `walnut` | Dark wood interface, maple and walnut squares, brass accents |
+| `forest` | Dark green interface, cream and green squares, golden accents |
 | `midnight` | Navy interface, cool blue squares, icy blue accents |
-| `walnut` | Warm brown interface, wood-toned squares, amber accents |
 | `plum` | Violet interface, lavender squares, lilac accents |
-| `parchment` | Light cream interface, brown text, sand-colored squares |
-| `high-contrast` | Black interface, bright text, gray squares, yellow accents |
+| `parchment` | Light cream interface, brown text, pale oak squares |
+| `high-contrast` | Black interface, bright text, flat gray squares, yellow accents |
 
 Select directly with `/theme midnight`, or choose at launch:
 
 ```sh
 chess-line --theme midnight
-chess-line --time "3+2" --theme walnut
+chess-line --time "3+2" --theme forest
 chess-line --list-themes
 ```
 
@@ -38,16 +39,16 @@ preserves the game, replay position, variation, and selected piece.
 ## Visual gallery
 
 Every preview uses **1. e4 e5 2. Nf3** and identical clock readings, so you can
-compare the colors directly. Each app-rendered image includes the actual PNG
-board layer from the mounted Textual widget. Click an image for the full-size view.
+compare the colors directly. Each app-rendered image includes the actual pictures
+from the mounted Textual widgets. Click an image for the full-size view.
 
-| Forest | Midnight |
+| Walnut | Forest |
 | :---: | :---: |
-| [![Forest interface and PNG board](media/themes/forest.png)](media/themes/forest.png) | [![Midnight interface and PNG board](media/themes/midnight.png)](media/themes/midnight.png) |
+| [![Walnut interface and wooden board](media/themes/walnut.png)](media/themes/walnut.png) | [![Forest interface and board](media/themes/forest.png)](media/themes/forest.png) |
 
-| Walnut | Plum |
+| Midnight | Plum |
 | :---: | :---: |
-| [![Walnut interface and PNG board](media/themes/walnut.png)](media/themes/walnut.png) | [![Plum interface and PNG board](media/themes/plum.png)](media/themes/plum.png) |
+| [![Midnight interface and board](media/themes/midnight.png)](media/themes/midnight.png) | [![Plum interface and board](media/themes/plum.png)](media/themes/plum.png) |
 
 | Parchment — light | High Contrast |
 | :---: | :---: |
@@ -55,7 +56,7 @@ board layer from the mounted Textual widget. Click an image for the full-size vi
 
 ## Every palette color
 
-Each card shows **all 20 colors defined for that theme**, with labels and hex
+Each card shows **all 24 colors defined for that theme**, with labels and hex
 values. The chart is generated directly from
 [`src/chess_line_interface/themes.py`](../src/chess_line_interface/themes.py).
 
@@ -64,24 +65,26 @@ values. The chart is generated directly from
 [Open the scalable SVG chart](media/themes/palettes.svg) ·
 [Open the full-resolution PNG](media/themes/palettes.png)
 
-- **Background, surface, panel:** The screen, toolbar, and dialog/clock backgrounds.
+- **Background, surface, panel:** The screen, scrollbars, and dialog backgrounds.
 - **Text, muted text:** Main content and secondary labels.
 - **Accent, accent text, border:** Focus, active controls, and borders.
-- **Button, button hover, active clock:** Interactive and active-player states.
+- **Button, button hover:** Interactive states.
 - **Error / low time:** Input errors and clocks with little time remaining.
 - **Light/dark squares:** The two board colors.
+- **Board frame, inlay:** The wood around the board and clocks, and the lines set into it.
+- **Score sheet, line, text:** The paper that lists the moves.
 - **Selected, last move, cursor, check, legal target:** The board's interaction highlights.
 
 ## The live picker
 
 [![Parchment theme picker showing all six choices, color chips, and apply/cancel controls](media/themes/picker.png)](media/themes/picker.png)
 
-*Parchment picker in a text-board layout. The dialog and its background are
+*Parchment picker over a colored-block board. The dialog and its background are
 captured together from the application's widgets.*
 
 ## Remembered preferences
 
-Forest is the default. A confirmed picker choice or `/theme NAME` is stored in
+Walnut is the default. A confirmed picker choice or `/theme NAME` is stored in
 **`settings/preferences.json`** and restored on later launches.
 It lives inside your [save folder](PLAYING.md#save-resume-and-export), so it
 follows the `--data-dir` option.

@@ -11,7 +11,7 @@ import asyncio
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from build_media import capture_frame, image_uri, render_svg
+from build_media import capture_frame, image_uri, render_svg, save
 from capture_demo import screenshot
 from PIL import Image
 from textual.widgets import Input
@@ -36,7 +36,6 @@ PALETTE_FIELDS = (
     ("Border", "border"),
     ("Button", "button"),
     ("Button hover", "button_hover"),
-    ("Active clock", "active_panel"),
     ("Error / low time", "error"),
     ("Light square", "light_square"),
     ("Dark square", "dark_square"),
@@ -46,6 +45,11 @@ PALETTE_FIELDS = (
     ("Cursor square", "cursor_square"),
     ("Check square", "check_square"),
     ("Legal target", "target"),
+    ("Board frame", "frame"),
+    ("Inlay", "inlay"),
+    ("Score sheet", "paper"),
+    ("Score sheet line", "paper_line"),
+    ("Score sheet text", "ink"),
 )
 
 
@@ -77,16 +81,14 @@ def text(
 
 def palette_svg() -> str:
     ET.register_namespace("", SVG)
-    width, height = 1280, 1244
+    width, height = 1280, 1442
     root = ET.Element(
         f"{{{SVG}}}svg",
         {"width": str(width), "height": str(height), "viewBox": f"0 0 {width} {height}"},
     )
     ET.SubElement(root, f"{{{SVG}}}title").text = "All six Chess Line Interface color palettes"
     description = ET.SubElement(root, f"{{{SVG}}}desc")
-    description.text = (
-        "Twenty labeled interface and board color swatches with hexadecimal values for each theme."
-    )
+    description.text = "Twenty-four labeled color swatches with hexadecimal values for each theme."
     ET.SubElement(
         root,
         f"{{{SVG}}}rect",
@@ -103,7 +105,7 @@ def palette_svg() -> str:
         size=16,
     )
     for index, theme in enumerate(THEMES):
-        x, y = 24 + (index % 2) * 628, 90 + (index // 2) * 376
+        x, y = 24 + (index % 2) * 628, 90 + (index // 2) * 442
         card = ET.SubElement(group, f"{{{SVG}}}g")
         ET.SubElement(
             card,
@@ -112,7 +114,7 @@ def palette_svg() -> str:
                 "x": str(x),
                 "y": str(y),
                 "width": "604",
-                "height": "352",
+                "height": "418",
                 "rx": "12",
                 "fill": theme.background,
                 "stroke": theme.border,
@@ -201,14 +203,14 @@ async def build(destination: Path) -> None:
         elapsed[0] += seconds
         game.play(move)
     position, remaining = game.board.fen(), game.clock.remaining.copy()
-    app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="forest")
-    async with app.run_test(size=(120, 38)) as pilot:
+    app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="walnut")
+    async with app.run_test(size=(120, 44)) as pilot:
         app.query_one("#move-input", Input).cursor_blink = False
         for theme in THEMES:
             app.apply_color_theme(theme.id)
             await pilot.pause()
             image = caption(await capture_frame(app, pilot), theme)
-            image.save(destination / f"{theme.id}.png", optimize=True)
+            save(image, destination / f"{theme.id}.png")
             assert game.board.fen() == position and game.clock.remaining == remaining
 
     # Text graphics let the normal SVG export capture the modal and its background together.

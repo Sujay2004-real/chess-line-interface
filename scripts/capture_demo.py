@@ -10,15 +10,12 @@ from pathlib import Path
 os.environ.pop("NO_COLOR", None)
 os.environ["COLORTERM"] = "truecolor"
 
-from PIL import Image  # noqa: E402
 from terminal_svg import solid_borders  # noqa: E402
-from textual.geometry import Region  # noqa: E402
-from textual.screen import ModalScreen  # noqa: E402
-from textual.widget import Widget  # noqa: E402
 from textual.widgets import Input  # noqa: E402
 
 from chess_line_interface.app import ChessApp  # noqa: E402
 from chess_line_interface.game import GameSession  # noqa: E402
+from chess_line_interface.picture import Picture  # noqa: E402
 from chess_line_interface.time_controls import parse_control  # noqa: E402
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
@@ -26,29 +23,37 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 def screenshot(app: ChessApp) -> str:
     """Export the current screen as SVG with unbroken borders."""
-    return solid_borders(app.export_screenshot())
+    # A font would give the invisible request for a text-style symbol a cell of its own.
+    return solid_borders(app.export_screenshot().replace("\ufe0e", ""))
 
 
-def behind_dialog(app: ChessApp, image: Image.Image, region: Region) -> Image.Image:
-    """Dim the board like the rest of the screen, and cut out the open dialog."""
-    shade = app.screen.styles.background
-    dimmed = Image.blend(
-        image.convert("RGB"), Image.new("RGB", image.size, shade.rgb), shade.a
-    ).convert("RGBA")
-    dialog = app.screen.query_one(".dialog").region.intersection(region)
-    across, down = image.width / region.width, image.height / region.height
-    left, top = (dialog.x - region.x) * across, (dialog.y - region.y) * down
-    hole = (left, top, left + dialog.width * across, top + dialog.height * down)
-    dimmed.paste((0, 0, 0, 0), tuple(round(edge) for edge in hole))
-    return dimmed
+def pictures(app: ChessApp) -> list[Picture]:
+    """The pictures that the terminal would show as images right now."""
+    return [
+        picture
+        for picture in app.screen.query(Picture)
+        if picture.renderer != "blocks" and picture.image is not None and picture.region.area
+    ]
 
 
-def native_preview(app: ChessApp, background_svg: str) -> str:
-    """Include the actual image layer that Textual's SVG exporter cannot record.
+async def native_preview(app: ChessApp, pilot) -> str:
+    """The screen as SVG, including the image layer that Textual's exporter cannot record.
 
     This is an app-rendered preview, not a screenshot of a terminal emulator.
-    Layout comes from the mounted widgets; artwork comes from the image widget.
+    Layout comes from the mounted widgets; artwork comes from the picture widgets.
     """
+    shown = pictures(app)
+    renderers = [picture.renderer for picture in shown]
+    for picture in shown:
+        # Graphics hold control bytes, which aren't valid SVG text. The images cover the blocks.
+        picture.renderer = "blocks"
+        picture.refresh()
+    await pilot.pause()
+    background_svg = screenshot(app)
+    for picture, renderer in zip(shown, renderers, strict=True):
+        picture.renderer = renderer
+        picture.refresh()
+
     namespace = "http://www.w3.org/2000/svg"
     ET.register_namespace("", namespace)
     root = ET.fromstring(background_svg)
@@ -64,25 +69,23 @@ def native_preview(app: ChessApp, background_svg: str) -> str:
     ]
     cell_width = float(lines[0].get("width")) / app.size.width
     cell_height = float(lines[1].get("y")) - float(lines[0].get("y"))
-    artwork = app.main_query("#board-artwork", Widget)
-    region = artwork.region
-    image = artwork.image
-    if isinstance(app.screen, ModalScreen):
-        image = behind_dialog(app, image, region)
-    data = io.BytesIO()
-    image.save(data, format="PNG")
-    ET.SubElement(
-        terminal,
-        f"{{{namespace}}}image",
-        {
-            "x": str(region.x * cell_width),
-            "y": str(region.y * cell_height + float(lines[0].get("y"))),
-            "width": str(region.width * cell_width),
-            "height": str(region.height * cell_height),
-            "preserveAspectRatio": "none",
-            "href": "data:image/png;base64," + base64.b64encode(data.getvalue()).decode("ascii"),
-        },
-    )
+    for picture in shown:
+        region = picture.region
+        data = io.BytesIO()
+        picture.image.quantize(colors=256).save(data, format="PNG", optimize=True)
+        uri = "data:image/png;base64," + base64.b64encode(data.getvalue()).decode("ascii")
+        ET.SubElement(
+            terminal,
+            f"{{{namespace}}}image",
+            {
+                "x": str(region.x * cell_width),
+                "y": str(region.y * cell_height + float(lines[0].get("y"))),
+                "width": str(region.width * cell_width),
+                "height": str(region.height * cell_height),
+                "preserveAspectRatio": "none",
+                "href": uri,
+            },
+        )
     return ET.tostring(root, encoding="unicode")
 
 
@@ -100,26 +103,13 @@ async def capture(destination: Path = DOCS) -> None:
             elapsed[0] += 6
             game.play(move)
         app = ChessApp(
-            game, show_setup=False, auto_save=False, renderer=renderer, color_theme="forest"
+            game, show_setup=False, auto_save=False, renderer=renderer, color_theme="walnut"
         )
         async with app.run_test(size=size) as pilot:
             app.query_one("#move-input", Input).cursor_blink = False
             await pilot.pause()
-            if renderer == "sixel":
-                # Native graphics contain control bytes, which aren't valid SVG text.
-                # Export the surrounding UI, then include the exact mounted image layer.
-                artwork = app.query_one("#board-artwork")
-                artwork.display = False
-                await pilot.pause()
-                background_svg = screenshot(app)
-                artwork.display = True
-                await pilot.pause()
-                rendered = native_preview(app, background_svg)
-            else:
-                rendered = screenshot(app)
+            rendered = await native_preview(app, pilot)
             (destination / filename).write_text(rendered, encoding="utf-8")
-            if renderer == "sixel":
-                app.query_one("#board-artwork").image.save(destination / "pieces-board.png")
             if size[0] == 120 and renderer == "blocks":
                 await pilot.press("f4")
                 await pilot.pause()
