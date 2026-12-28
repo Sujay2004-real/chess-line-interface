@@ -13,6 +13,7 @@ from .engine import DIFFICULTIES, MISSING_ENGINE, ComputerOpponent, find_stockfi
 from .formats import FORMATS
 from .game import GameSession
 from .native import backend_name
+from .paths import games_directory
 from .storage import GameStore, load_game
 from .terminal_setup import (
     SetupError,
@@ -106,8 +107,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path.cwd() / ".cli-games",
-        help="Save directory (default: .cli-games in your current directory).",
+        default=games_directory(),
+        help="Save directory (default: %(default)s).",
     )
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--load", type=Path, metavar="FILE", help="Open a JSON save or PGN file.")
@@ -141,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         from .artwork import resolve_renderer
 
         doctor(resolve_renderer() if interactive else None)
+        print(f"Saved games: {args.data_dir.absolute()}")
         try:
             print(f"Chess960 starting positions: {backend_name()} backend")
         except ValueError as exc:
