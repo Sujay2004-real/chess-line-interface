@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from build_media import capture_frame, image_uri, render_svg
+from capture_demo import screenshot
 from PIL import Image
 
 from chess_line_interface.app import ChessApp
@@ -215,9 +216,7 @@ async def build(destination: Path) -> None:
     async with picker.run_test(size=(100, 36)) as pilot:
         await pilot.press("f7")
         assert isinstance(picker.screen, ThemeScreen)
-        render_svg(picker.export_screenshot(), width=1280).save(
-            destination / "picker.png", optimize=True
-        )
+        render_svg(screenshot(picker), width=1280).save(destination / "picker.png", optimize=True)
         await pilot.press("escape")
     assert [move.san for move in game.moves] == ["e4", "e5", "Nf3"]
     assert game.board.fen() == position and game.clock.remaining == remaining

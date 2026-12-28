@@ -1,26 +1,29 @@
-"""Build the README's PNG cover and animated walkthrough from the actual app.
+"""Build every README and guide image, including the demo recording, from the actual app.
 
 Install the documentation extra first: python -m pip install -e '.[docs]'.
+Pass --output-dir PATH to write a copy elsewhere instead of updating docs/.
 These are app-rendered previews, not captures of a desktop terminal emulator.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import base64
 import io
+from html import escape
 from pathlib import Path
 
 import resvg_py
-from capture_demo import native_preview
+from capture_demo import DOCS, capture, native_preview, screenshot
 from PIL import Image
+from textual.widgets import Input
 
+from chess_line_interface import __version__
 from chess_line_interface.app import ChessApp
 from chess_line_interface.game import GameSession
 from chess_line_interface.time_controls import parse_control
 
-ROOT = Path(__file__).resolve().parents[1]
-MEDIA = ROOT / "docs" / "media"
 BACKGROUND = "#101E16"
 GOLD = "#E6B967"
 CREAM = "#E5EBDD"
@@ -43,7 +46,7 @@ def image_uri(image: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(stream.getvalue()).decode("ascii")
 
 
-def cover(board: Image.Image) -> None:
+def cover(board: Image.Image, destination: Path) -> None:
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="660">
       <rect width="1600" height="660" rx="28" fill="{BACKGROUND}"/>
       <rect x="1" y="1" width="1598" height="658" rx="27" fill="none" stroke="#324B3B"/>
@@ -51,7 +54,7 @@ def cover(board: Image.Image) -> None:
       <g font-family="monospace">
         <text x="101" y="82" text-anchor="middle" fill="{BACKGROUND}" font-size="28"
               font-weight="bold">CLI</text>
-        <text x="170" y="81" fill="#9BB5A2" font-size="20" letter-spacing="3">v0.1.0</text>
+        <text x="170" y="81" fill="#9BB5A2" font-size="20" letter-spacing="3">v{__version__}</text>
         <text x="52" y="199" fill="{CREAM}" font-size="76" font-weight="bold">Chess Line</text>
         <text x="52" y="285" fill="{CREAM}" font-size="76" font-weight="bold">Interface.</text>
         <text x="56" y="354" fill="#B5C5B7" font-size="27">A friend. A board. Your terminal.</text>
@@ -73,7 +76,7 @@ def cover(board: Image.Image) -> None:
         <text x="1538" y="520">2</text><text x="1538" y="588">1</text>
       </g>
     </svg>'''
-    render_svg(svg).save(MEDIA / "cover.png", optimize=True)
+    render_svg(svg).save(destination / "cover.png", optimize=True)
 
 
 def captioned(image: Image.Image, number: int, title: str) -> Image.Image:
@@ -85,7 +88,7 @@ def captioned(image: Image.Image, number: int, title: str) -> Image.Image:
       <g font-family="monospace">
         <text x="39" y="{image.height + 43}" text-anchor="middle" fill="{BACKGROUND}"
               font-size="22" font-weight="bold">{number}</text>
-        <text x="74" y="{image.height + 43}" fill="{CREAM}" font-size="23">{title}</text>
+        <text x="74" y="{image.height + 43}" fill="{CREAM}" font-size="23">{escape(title)}</text>
         <text x="1257" y="{image.height + 43}" text-anchor="end" fill="#9BB5A2"
               font-size="17">APP-RENDERED PREVIEW</text>
       </g>
@@ -97,85 +100,143 @@ async def capture_frame(app: ChessApp, pilot) -> Image.Image:
     artwork = app.query_one("#board-artwork")
     artwork.display = False
     await pilot.pause()
-    surrounding_ui = app.export_screenshot()
+    surrounding_ui = screenshot(app)
     artwork.display = True
     await pilot.pause()
     return render_svg(native_preview(app, surrounding_ui), width=1280)
 
 
-async def build() -> None:
-    MEDIA.mkdir(exist_ok=True)
+class Recorder:
+    """Drive the app and keep a captioned, timed frame after each visible change."""
+
+    def __init__(self, app: ChessApp, pilot, elapsed: list[float]) -> None:
+        self.app, self.pilot, self.elapsed = app, pilot, elapsed
+        self.frames: list[Image.Image] = []
+        self.durations: list[int] = []
+        self.scene = 0
+        self.title = ""
+
+    def caption(self, title: str) -> None:
+        self.scene += 1
+        self.title = title
+
+    async def show(self, milliseconds: int) -> None:
+        """Record the current screen for this long."""
+        self.app.refresh_status()
+        frame = await capture_frame(self.app, self.pilot)
+        self.frames.append(captioned(frame, self.scene, self.title))
+        self.durations.append(milliseconds)
+
+    async def think(self, seconds: int) -> None:
+        """Let the game clock run, recording each second at double speed."""
+        for _ in range(seconds):
+            self.elapsed[0] += 1
+            await self.show(500)
+
+    async def press(self, *keys: str, hold: int = 1200) -> None:
+        await self.pilot.press(*keys)
+        await self.show(hold)
+
+    async def enter_move(self, move: str) -> None:
+        self.app.query_one("#move-input").focus()
+        for character in move:
+            await self.press(character, hold=180)
+        await self.press("enter", hold=900)
+
+    async def click_square(self, column: int, row: int, hold: int = 1000) -> None:
+        """Click a square, counted from the top left of the unflipped board."""
+        board = self.app.query_one("#board")
+        width, height = board.cell_width, board.cell_height
+        offset = (3 + column * width + width // 2, 1 + row * height + height // 2)
+        await self.pilot.click("#board", offset=offset)
+        await self.show(hold)
+
+    def save(self, path: Path) -> None:
+        # Share one palette to prevent colors shimmering between otherwise identical frames.
+        strip = Image.new("RGB", (320 * len(self.frames), 240))
+        for index, frame in enumerate(self.frames):
+            thumbnail = frame.copy()
+            thumbnail.thumbnail((320, 240), Image.Resampling.LANCZOS)
+            strip.paste(thumbnail, (index * 320, 0))
+        palette = strip.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
+        encoded = [
+            frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in self.frames
+        ]
+        encoded[0].save(
+            path,
+            save_all=True,
+            append_images=encoded[1:],
+            duration=self.durations,
+            loop=0,
+            optimize=True,
+        )
+
+
+async def record_demo(media: Path) -> Recorder:
+    """Record the walkthrough. Add a scene here when a new feature belongs in the demo."""
     elapsed = [0.0]
     game = GameSession(parse_control("3+2"), now=lambda: elapsed[0])
     app = ChessApp(game, show_setup=False, auto_save=False, renderer="sixel", color_theme="forest")
-    frames: list[Image.Image] = []
     async with app.run_test(size=(120, 38)) as pilot:
+        app.query_one("#move-input", Input).cursor_blink = False
         await pilot.pause()
-        cover(app.query_one("#board-artwork").image)
-        titles = [
-            "Choose your pace. This is 3 + 2 blitz.",
-            "F2 starts the clock when both players are ready.",
-            "Click a piece to see its legal moves.",
-            "Play e4. The clock passes to Black.",
-            "Or type your move: e5, then Enter.",
-            "Nf3. Moves appear on the score sheet.",
-            "F5 flips the board for the other player.",
-            "F3 opens replay. Step back through the game.",
-        ]
+        cover(app.query_one("#board-artwork").image, media)
+        demo = Recorder(app, pilot, elapsed)
 
-        async def take(index: int) -> None:
-            frames.append(captioned(await capture_frame(app, pilot), index + 1, titles[index]))
-
-        await take(0)
-        await pilot.press("f2")
-        await take(1)
-        board = app.query_one("#board")
-        width, height = board.cell_width, board.cell_height
-        await pilot.click(
-            "#board", offset=(3 + 4 * width + width // 2, 1 + 6 * height + height // 2)
-        )
-        await take(2)
-        elapsed[0] += 4
-        await pilot.click(
-            "#board", offset=(3 + 4 * width + width // 2, 1 + 4 * height + height // 2)
-        )
-        await take(3)
-        elapsed[0] += 5
-        app.query_one("#move-input").focus()
-        await pilot.press("e", "5", "enter")
-        await take(4)
-        elapsed[0] += 3
-        await pilot.press("N", "f", "3", "enter")
+        demo.caption("Choose your pace. This is 3 + 2 blitz.")
+        await demo.show(1500)
+        demo.caption("F2 starts the clock when both players are ready.")
+        await demo.press("f2", hold=600)
+        await demo.think(2)
+        demo.caption("Click a piece to see its legal moves.")
+        await demo.click_square(4, 6)
+        await demo.click_square(4, 4, hold=800)
+        demo.caption("Or type your move, then press Enter.")
+        await demo.think(2)
+        await demo.enter_move("e5")
+        await demo.think(1)
+        await demo.enter_move("Nf3")
         assert [move.san for move in app.game.moves] == ["e4", "e5", "Nf3"]
-        await take(5)
-        frames[-1].save(MEDIA / "demo-still.png", optimize=True)
-        await pilot.press("f5")
-        await take(6)
-        await pilot.press("f5", "f3", "ctrl+left")
-        assert app.review_ply == 2
-        await take(7)
+        demo.frames[-1].save(media / "demo-still.png", optimize=True)
+        await demo.think(2)
+        await demo.enter_move("Nc6")
+        demo.caption("F5 flips the board for the other player.")
+        await demo.press("f5", hold=1600)
+        await demo.press("f5", hold=600)
+        demo.caption("F3 opens replay. Step back through the game.")
+        await demo.press("f3", hold=900)
+        for ply in (3, 2, 1):
+            await demo.press("ctrl+left", hold=700)
+            assert app.review_ply == ply
+        demo.durations[-1] = 2000
+    demo.save(media / "demo.gif")
+    return demo
 
-    # Share one palette to prevent colors shimmering between otherwise identical frames.
-    strip = Image.new("RGB", (320 * len(frames), 240))
-    for index, frame in enumerate(frames):
-        thumbnail = frame.copy()
-        thumbnail.thumbnail((320, 240), Image.Resampling.LANCZOS)
-        strip.paste(thumbnail, (index * 320, 0))
-    palette = strip.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
-    encoded = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
-    encoded[0].save(
-        MEDIA / "demo.gif",
-        save_all=True,
-        append_images=encoded[1:],
-        duration=[2200, 1600, 1800, 1600, 1600, 1800, 1700, 2500],
-        loop=0,
-        optimize=True,
-    )
-    for source, target in (("new-game.svg", "time-settings.png"), ("compact.svg", "compact.png")):
-        rendered = render_svg((ROOT / "docs" / source).read_text(encoding="utf-8"))
-        rendered.save(MEDIA / target, optimize=True)
-    print(f"Built {len(frames)} demo frames, cover, and screenshots in {MEDIA}")
+
+async def build(docs: Path) -> None:
+    # build_theme_media imports this module's rendering helpers.
+    from build_theme_media import build as build_themes
+
+    media = docs / "media"
+    media.mkdir(parents=True, exist_ok=True)
+    await capture(docs)
+    for name in ("board", "compact", "new-game", "png-board"):
+        rendered = render_svg((docs / f"{name}.svg").read_text(encoding="utf-8"))
+        rendered.save(docs / f"{name}.png", optimize=True)
+        if name in ("compact", "new-game"):
+            target = "time-settings" if name == "new-game" else name
+            rendered.save(media / f"{target}.png", optimize=True)
+    demo = await record_demo(media)
+    await build_themes(media / "themes")
+    seconds = sum(demo.durations) / 1000
+    print(f"Built the cover, screenshots, and a {seconds:.0f}-second demo in {docs}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=DOCS, help="default: docs/")
+    asyncio.run(build(parser.parse_args().output_dir))
 
 
 if __name__ == "__main__":
-    asyncio.run(build())
+    main()

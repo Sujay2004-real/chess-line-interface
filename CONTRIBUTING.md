@@ -1,24 +1,94 @@
 # Contributing
 
-Use Python 3.11 or newer. From this folder:
+Bug reports, ideas, documentation fixes, and code are all welcome. This page takes
+you from a fresh clone to a pull request.
+
+- [Report a bug or suggest an idea](#report-a-bug-or-suggest-an-idea)
+- [Set up the project](#set-up-the-project)
+- [Make a change](#make-a-change)
+- [Write tests](#write-tests)
+- [Project structure](#project-structure)
+- [Update the visual documentation](#update-the-visual-documentation)
+- [Build the optional Rust core](#build-the-optional-rust-core)
+- [Build a release](#build-a-release)
+
+## Report a bug or suggest an idea
+
+Open an [issue](https://github.com/Sujay2004-real/chess-line-interface/issues/new/choose)
+and choose a form. For a bug, include the launch command, your operating system and
+terminal, and the moves that led to it. For a graphics or setup problem, also paste
+the output of `python play.py --doctor`.
+
+For a large change, open an issue before you write the code, so we can agree on the
+approach first. Small fixes can go straight to a pull request.
+
+## Set up the project
+
+You need Git and Python 3.11 or newer. Fork the repository on GitHub, then:
 
 ```sh
+git clone https://github.com/YOUR-USERNAME/chess-line-interface.git
+cd chess-line-interface
 python -m venv .venv
 ```
 
-Activate `.venv` with the usual command for your shell, then:
+Activate the environment:
+
+| Shell | Command |
+| --- | --- |
+| Windows PowerShell | `.venv\Scripts\Activate.ps1` |
+| Windows Command Prompt | `.venv\Scripts\activate.bat` |
+| macOS / Linux | `source .venv/bin/activate` |
+
+Install the project with its development tools, and start the game from your copy:
 
 ```sh
 python -m pip install -e ".[dev]"
-ruff check .
-ruff format --check .
-pytest -q
-python -m build
+chess-line
 ```
 
-The rules, clock, and UI are separate modules. Clock tests inject a fake monotonic
-and wall clock; avoid real sleeps in rule tests. UI tests use Textual's headless
-Pilot to exercise the same event loop as the interactive application.
+Stockfish and Rust are both optional. The tests use a scripted stand-in engine, and
+the game falls back to python-chess without the Rust library.
+
+## Make a change
+
+1. Create a branch: `git switch -c fix-clock-display`.
+2. Make one focused change. Unrelated fixes are easier to review separately.
+3. Add a test when the change affects chess rules, clocks, saves, or input.
+4. Update the guide in `docs/` if players will notice the change, and add a line to
+   [CHANGELOG.md](CHANGELOG.md).
+5. Run the same checks as CI:
+
+   ```sh
+   ruff check .
+   ruff format --check .
+   pytest -q
+   python -m build
+   ```
+
+   `ruff format .` and `ruff check --fix .` correct most style problems for you.
+6. Push the branch to your fork and open a pull request against the default branch.
+   Describe the problem a player would see and how you checked the fix. For a
+   visible change, include a screenshot and the terminal size.
+
+CI runs the tests on Windows, macOS, and Linux with Python 3.11 and 3.14, and tests
+the Rust core on all three systems.
+
+By contributing, you agree that your changes are released under
+[GPL-3.0-or-later](LICENSE).
+
+## Write tests
+
+Run one file with `pytest tests/test_clocks.py`, or matching tests with
+`pytest -k castling`.
+
+- **Rules and clocks:** use the `time_source` fixture in `tests/conftest.py` and call
+  `time_source.advance(seconds)`. Avoid real sleeps.
+- **Interface:** use Textual's headless Pilot, as in `tests/test_app.py`. It runs the
+  same event loop as the real application without needing a terminal.
+- **Computer play:** use the scripted engine in `tests/fixtures/fake_uci.py`, so that
+  tests do not depend on an installed Stockfish.
+- **Saves:** write to `tmp_path`, never to the real `.cli-games/` folder.
 
 ## Project structure
 
@@ -27,6 +97,11 @@ Pilot to exercise the same event loop as the interactive application.
 | `src/chess_line_interface/time_controls.py` | Presets and custom clock parser |
 | `src/chess_line_interface/clock.py` | Monotonic clocks, stages, and clock persistence |
 | `src/chess_line_interface/game.py` | Legal play, results, review, and variations |
+| `src/chess_line_interface/formats.py` | Standard, Chess960, and computer game options |
+| `src/chess_line_interface/move_validation.py` | Move parsing and illegal-move explanations |
+| `src/chess_line_interface/draw_rules.py` | Draw claims and dead positions |
+| `src/chess_line_interface/engine.py` | The optional Stockfish opponent |
+| `src/chess_line_interface/native.py` | Loading the optional Rust library |
 | `src/chess_line_interface/storage.py` | Atomic JSON saves, theme preferences, and PGN import/export |
 | `src/chess_line_interface/themes.py` | Shared interface and board color palettes |
 | `src/chess_line_interface/artwork.py` | PNG composition and terminal graphics selection |
@@ -35,45 +110,49 @@ Pilot to exercise the same event loop as the interactive application.
 | `src/chess_line_interface/screens.py` | New game, help, load, and promotion dialogs |
 | `src/chess_line_interface/app.py` | Keyboard and mouse interaction |
 | `src/chess_line_interface/app.tcss` | Theme and responsive terminal layout |
+| `scripts/` | Documentation images and the Rust build |
 | `tests/` | Rules, clocks, saves, graphics, setup, and interaction checks |
 | `docs/` | Player guides and release validation |
 
 Color schemes are defined in `themes.py` and shared by Textual CSS and the board
 renderers. Use the theme variables in `app.tcss` rather than hard-coded UI colors.
 The theme picker previews colors without modifying game state; only a confirmed
-choice is written to the preferences file. The cover and walkthrough explicitly
-use Forest, and the theme gallery explicitly applies each palette. Locally
-remembered preferences do not affect the generated media.
+choice is written to the preferences file.
 
 ## Update the visual documentation
 
-The cover and animated walkthrough come from the actual app and its bundled PNG
-pieces. Install the optional documentation renderer and run:
+Every image in the README and the guides, including the demo recording, is generated
+from the real app and its bundled PNG pieces. Install the documentation renderer and
+build a copy to look at first:
 
 ```sh
 python -m pip install -e ".[dev,docs]"
-python scripts/capture_demo.py
-python scripts/build_media.py
-python scripts/build_theme_media.py
+python scripts/build_media.py --output-dir build/media-preview
 ```
 
-`capture_demo.py` exports the terminal layouts as SVG. `build_media.py` renders
-the README cover, captures eight scripted interaction states, and creates the
-GIF plus a static alternative. It asserts the played moves and review position.
-The GIF uses one palette to keep colors stable between frames.
+Open the images to check that they are legible, then run
+`python scripts/build_media.py` to update `docs/`. It takes about half a minute.
 
-`build_theme_media.py` creates six captioned board previews, the theme picker,
-and SVG/PNG charts of every defined palette color in `docs/media/themes/`.
-It reads the swatches directly from `themes.py` and asserts that theme changes
-preserve the demonstration's moves, position, and clock readings. To render a
-gallery elsewhere, pass `--output-dir PATH`. The player-facing showcase lives in
-[Color themes](docs/THEMES.md) and the README's dedicated theme gallery section.
+| Script | What it makes |
+| --- | --- |
+| `build_media.py` | Everything below, plus the cover, the screenshots, and the demo GIF |
+| `capture_demo.py` | Terminal layouts as SVG |
+| `build_theme_media.py` | Board previews, theme picker, and palette charts |
+| `terminal_svg.py` | Not run directly; draws borders without gaps between rows |
 
-Use the captions and attribution in [docs/media/README.md](docs/media/README.md).
-These app-generated previews include the native image layer that Textual's SVG
-export cannot capture by itself. They should not be described as recordings of
-a desktop terminal. Open the generated PNGs and GIF to check legibility before
-committing them.
+To show a new feature in the demo, add a scene to `record_demo` in `build_media.py`:
+set a `caption`, then drive the app with `press`, `enter_move`, `click_square`, and
+`think`. Each call records what changed. Keep the recording under 30 seconds. The
+clock is simulated, so the moves and clock readings are the same on every run. Fonts
+differ between systems, so build all the images on one computer.
+
+`build_theme_media.py` reads colors directly from `themes.py` and checks that theme
+changes preserve the moves, position, and clocks. Images always use an explicit
+theme, so your own saved preference does not affect them.
+
+These are app-rendered previews and should not be described as recordings of a
+desktop terminal. Use the captions and attribution in
+[docs/media/README.md](docs/media/README.md).
 
 ## Build the optional Rust core
 
@@ -101,11 +180,3 @@ Build artifacts go into `dist/`. Keep `.venv/`, `.cli-tools/`, `.cli-games/`, an
 local caches out of commits and source archives. When changing the portable
 terminal version, update its URLs, byte lengths, and SHA-256 hashes from the
 official release, exercise setup again, and update the validation record.
-
-## Propose a change
-
-For a behavior change, explain the player-visible problem and add a focused
-test when it protects clock correctness, chess rules, persistence, or input.
-Keep changes focused on local play in the terminal.
-
-Changes are contributed under GPL-3.0-or-later.
