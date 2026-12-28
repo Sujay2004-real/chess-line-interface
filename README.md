@@ -41,7 +41,7 @@ administrator access and stays in your user folders; read
 [install.ps1](install.ps1) or [install.sh](install.sh) first if you like, or see
 [what it installs and how to remove it](docs/TERMINALS.md#the-one-command-installer).
 
-*Stockfish setup needs the next release. With 0.2.1, the command installs the game
+*Stockfish setup arrives with version 0.4.0. Until then, the command installs the game
 without it.*
 
 ### Install with pipx or uv
@@ -54,7 +54,7 @@ pipx install chess-line-interface
 chess-line --setup-stockfish
 ```
 
-The second command is optional and downloads Stockfish *(next release)*. Update later with
+The second command is optional and downloads Stockfish *(from 0.4.0)*. Update later with
 `pipx upgrade chess-line-interface`. If you use [uv](https://docs.astral.sh/uv/),
 `uvx chess-line-interface` plays without installing.
 
@@ -136,7 +136,7 @@ Online multiplayer is not included.
 Choose **Play vs Computer** in New Game. The
 one-command installer includes [Stockfish](https://stockfishchess.org/). Otherwise,
 `chess-line --setup-stockfish` downloads the official build for your computer
-*(next release)*, or put your own `stockfish` on your PATH. You can also start directly from
+*(from 0.4.0)*, or put your own `stockfish` on your PATH. You can also start directly from
 the command line:
 
 ```sh
