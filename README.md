@@ -94,12 +94,14 @@ terminal. [View the still image](docs/media/demo-still.png).*
 | Standard chess rules | Castling, en passant, underpromotion, checkmate, stalemate, and draw handling |
 | Chess960 | Any of the 960 starting positions, by number or at random, with Chess960 castling |
 | Play the computer | An optional offline Stockfish opponent at three difficulty levels |
+| Play online | Meet strangers, friends, or the Lichess computer with a free Lichess account |
+| Solve puzzles | Lichess puzzles by theme and difficulty, with no account needed |
 | Analyze and review | An evaluation bar, best moves, hints, and a game review that finds blunders, using Stockfish |
 | Save the game | Autosave, named JSON saves, and PGN import/export |
 | Explore another line | Replay moves and create untimed variations while preserving the original game |
 
-Play locally against another person, or use the optional Stockfish opponent.
-Online multiplayer is not included.
+Play locally against another person, against the optional Stockfish opponent, or
+online through a free [Lichess](https://lichess.org) account.
 
 ## Play against Stockfish
 
@@ -143,6 +145,19 @@ chess-line --variant chess960 --chess960-position 518
 Castle with **O-O** / **O-O-O**, or select the king and then its rook. The king
 finishes on g/c and the rook on f/d, as in standard chess.
 [Chess960 details →](docs/PLAYING.md#play-chess960)
+
+## Play online and solve puzzles
+
+Press **F9** to open Lichess. Puzzles work straight away; to play real people,
+choose **Sign in with your browser** and approve the app on lichess.org.
+
+```sh
+chess-line --puzzles
+chess-line --lichess
+```
+
+Lichess pairs strangers from other apps at **Rapid speed or slower** (10+0 and up).
+Challenges to a friend can also be Blitz. [Online play details →](docs/PLAYING.md#play-online-with-lichess)
 
 ## Choose your pace
 
@@ -216,6 +231,7 @@ board squares, and move highlights. **F7** opens the live picker in the app.
 | F8 | Offer or claim a draw | Ctrl+E | Export PGN |
 | Ctrl+S | Save | Ctrl+Q | Save and quit |
 | F7 | Choose theme | Ctrl+O | Load |
+| F9 | Lichess: online play and puzzles | | |
 | F10 | Analyze | Ctrl+T | Hint |
 | Ctrl+R | Review the game | | |
 
@@ -233,7 +249,7 @@ Use `/save evening` and `/export evening` to keep a game, or launch with
 
 ## What's next
 
-These features are being built and are **not in version 0.2.1**:
+These features are built and arrive in the next release. They are **not in version 0.2.1**:
 
 - **Pick up where you left off** — resume an unfinished game after a crash. ([#8](https://github.com/Sujay2004-real/chess-line-interface/pull/8))
 - **Analysis and game review** — an evaluation bar, hints, and blunder marks from Stockfish. ([#7](https://github.com/Sujay2004-real/chess-line-interface/pull/7))

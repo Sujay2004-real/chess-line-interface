@@ -22,6 +22,7 @@ dependencies = [
   "textual>=8.2.8,<9",
   "Pillow>=11.3,<14",
   "textual-image>=0.12,<0.15",
+  "httpx>=0.28,<1",
   "platformdirs>=4,<5",
 ]
 

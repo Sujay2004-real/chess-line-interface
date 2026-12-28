@@ -13,6 +13,8 @@ Its direct runtime dependencies are:
   the transparent PNG pieces and composites board artwork.
 - [textual-image](https://github.com/lnqs/textual-image): LGPL-3.0-or-later.
   Displays the board using Sixel or Kitty terminal graphics.
+- [HTTPX](https://github.com/encode/httpx), by Encode OSS and contributors:
+  BSD-3-Clause. Connects to Lichess for optional online play and puzzles.
 
 Bundled piece artwork:
 
@@ -25,7 +27,8 @@ Bundled piece artwork:
   [asset attribution and source records](src/chess_line_interface/assets/pieces/README.md).
 
 Dependencies retain their own notices and licenses in their installed packages.
-No chess engine binaries or online chess services are included in this release.
+No chess engine binaries are included in this release. Online play and puzzles use
+the public [Lichess](https://lichess.org) API; this project is not affiliated with Lichess.
 
 Optional companion terminal:
 

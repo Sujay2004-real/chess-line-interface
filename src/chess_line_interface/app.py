@@ -25,6 +25,7 @@ from .draw_rules import DrawAction, is_dead_position
 from .engine import MISSING_ENGINE, Stockfish
 from .formats import NewGameOptions
 from .game import GameSession
+from .lichess.lobby import LichessScreen
 from .move_validation import parse_move
 from .paths import games_directory
 from .screens import (
@@ -64,6 +65,7 @@ class ChessApp(AnalysisMode, App[None]):
         Binding("f6", "toggle_pieces", "ASCII", show=False),
         Binding("f7", "theme", "Theme"),
         Binding("f8", "draw", "Draw"),
+        Binding("f9", "lichess", "Lichess"),
         Binding("f10", "analyze", "Analyze"),
         Binding("ctrl+t", "hint", "Hint"),
         Binding("ctrl+r", "game_review", "Game review"),
@@ -88,6 +90,8 @@ class ChessApp(AnalysisMode, App[None]):
         renderer: Renderer = "auto",
         auto_save: bool = True,
         stockfish: Path | None = None,
+        open_lichess: bool = False,
+        open_puzzles: bool = False,
         on_ready: Callable[[], object] | None = None,
     ) -> None:
         super().__init__()
@@ -98,6 +102,8 @@ class ChessApp(AnalysisMode, App[None]):
             self.register_theme(palette.as_textual_theme())
         self.theme = self.palette.id
         self.show_setup = show_setup
+        self.open_lichess = open_lichess
+        self.open_puzzles = open_puzzles
         self.ascii_pieces = ascii_pieces
         self.renderer = resolve_renderer(renderer)
         self.auto_save = auto_save
@@ -145,6 +151,7 @@ class ChessApp(AnalysisMode, App[None]):
             yield Button("Load", id="load-button")
             yield Button("Theme", id="theme-button")
             yield Button("Draw", id="draw-button")
+            yield Button("Lichess", id="lichess-button")
             yield Button("Help", id="help-button")
         with Container(id="workspace"):
             with Vertical(id="play-panel"):
@@ -174,7 +181,9 @@ class ChessApp(AnalysisMode, App[None]):
         self.set_interval(0.1, self._tick)
         self.set_interval(5, self._periodic_save)
         self.main_query("#move-input", Input).focus()
-        if self.show_setup:
+        if self.open_lichess or self.open_puzzles:
+            self.call_after_refresh(partial(self._show_lichess, open_puzzles=self.open_puzzles))
+        elif self.show_setup:
             self.call_after_refresh(self._offer_resume)
         elif self.game.result:
             self.say(f"{self.game.result.score} / {self.game.result.reason}. F3 to review.")
@@ -217,10 +226,13 @@ class ChessApp(AnalysisMode, App[None]):
             "help",
             "theme",
             "draw",
+            "lichess",
             "analyze",
             "hint",
             "game_review",
         }
+        if action == "quit" and getattr(self.screen, "confirms_quit", False):
+            return False  # A live online game asks before leaving its clock running.
         if action in board_actions and self._game_screen:
             return self.screen is self._game_screen
         return True
@@ -573,6 +585,7 @@ class ChessApp(AnalysisMode, App[None]):
             "help-button": self.action_help,
             "theme-button": self.action_theme,
             "draw-button": self.action_draw,
+            "lichess-button": self.action_lichess,
         }
         action = actions.get(event.button.id)
         if action:
@@ -711,6 +724,9 @@ class ChessApp(AnalysisMode, App[None]):
         elif command == "claim":
             self._handle_draw_action(DrawAction("claim", move=argument or None))
             return
+        elif command in {"lichess", "puzzles"}:
+            self._show_lichess(open_puzzles=command == "puzzles")
+            return
         elif command == "resign":
             self._require_live()
             computer = self.game.computer
@@ -738,6 +754,18 @@ class ChessApp(AnalysisMode, App[None]):
                 self._tick()
             except ValueError as exc:
                 self.say(str(exc), error=True)
+
+    def action_lichess(self) -> None:
+        self._show_lichess()
+
+    def _show_lichess(self, *, open_puzzles: bool = False) -> None:
+        if self.analyzing:
+            self.action_analyze()  # No engine may run beside an online game.
+        if self.game.clock.running and self.game.clock.can_pause:
+            self.game.pause()
+            self.say("Local game paused. Press F2 to resume.")
+            self._persist()
+        self.push_screen(LichessScreen(open_puzzles=open_puzzles), self._load_game)
 
     def action_new_game(self) -> None:
         computer = self.game.computer

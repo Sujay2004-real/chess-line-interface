@@ -114,6 +114,7 @@ Run one file with `pytest tests/test_clocks.py`, or matching tests with
 | `src/chess_line_interface/terminal_setup.py` | Verified terminal setup and startup handoff |
 | `src/chess_line_interface/widgets.py` | Board, clocks, and score sheet |
 | `src/chess_line_interface/screens.py` | New game, help, load, and promotion dialogs |
+| `src/chess_line_interface/lichess/` | Lichess client, sign-in, online games, and puzzles |
 | `src/chess_line_interface/app.py` | Keyboard and mouse interaction |
 | `src/chess_line_interface/app.tcss` | Theme and responsive terminal layout |
 | `scripts/` | Documentation images and the Rust build |
@@ -212,6 +213,8 @@ official release, exercise setup again, and update the validation record.
 
 For a behavior change, explain the player-visible problem and add a focused
 test when it protects clock correctness, chess rules, persistence, or input.
-Keep changes focused on local play in the terminal.
+Keep changes focused on play in the terminal. Never add engine help to online
+games: Lichess forbids it. Tests use the in-memory server in `tests/fake_lichess.py`
+and must not contact lichess.org.
 
 Changes are contributed under GPL-3.0-or-later.
