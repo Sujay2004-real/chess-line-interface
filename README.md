@@ -74,6 +74,7 @@ terminal. [View the still image](docs/media/demo-still.png).*
 | Standard chess rules | Castling, en passant, underpromotion, checkmate, stalemate, and draw handling |
 | Chess960 | Any of the 960 starting positions, by number or at random, with Chess960 castling |
 | Play the computer | An optional offline Stockfish opponent at three difficulty levels |
+| Analyze and review | An evaluation bar, best moves, hints, and a game review that finds blunders, using Stockfish |
 | Save the game | Autosave, named JSON saves, and PGN import/export |
 | Explore another line | Replay moves and create untimed variations while preserving the original game |
 
@@ -101,6 +102,13 @@ if Stockfish is not on PATH, give the executable explicitly:
 Computer play is offline and currently limited to **Standard chess**. Stockfish
 is not downloaded automatically and is not required for local two-player games.
 [Computer play details →](docs/PLAYING.md#play-against-the-computer)
+
+## Learn from your games
+
+With Stockfish installed, press **F10** for an evaluation bar and the best move in
+any position, **Ctrl+T** for a hint, or **Ctrl+R** to review a whole game and find
+the inaccuracies, mistakes, and blunders. Everything runs offline.
+[Analysis and game review →](docs/PLAYING.md#analyze-a-position)
 
 ## Play Chess960
 
@@ -188,6 +196,8 @@ board squares, and move highlights. **F7** opens the live picker in the app.
 | F3 | Replay / live board | F6 | PNG pieces / letters |
 | Ctrl+S | Save | Ctrl+Q | Save and quit |
 | F7 | Choose theme | Ctrl+O | Load |
+| F10 | Analyze | Ctrl+T | Hint |
+| Ctrl+R | Review the game | | |
 
 Use `/save evening` and `/export evening` to keep a game, or launch with
 `python play.py --resume`. [Moves, saves, draws, and replay →](docs/PLAYING.md)

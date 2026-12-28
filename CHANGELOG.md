@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Analysis mode.** F10 shows an evaluation bar, the best move, and Stockfish's
+  top three lines for any position. Play a move to explore it without changing
+  the actual game.
+- **Hints.** Ctrl+T points to a piece worth moving, then shows the move.
+- **Game review.** Ctrl+R checks every move, marks best moves, inaccuracies,
+  mistakes, and blunders in the move history, and shows each player's accuracy.
+  PGN exports include the marks and evaluations.
+
 ## 0.2.0 — 2026-12-20
 
 ### New

@@ -6,7 +6,10 @@ import json
 import os
 import re
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+
+import chess.pgn
 
 from .game import GameSession
 from .themes import DEFAULT_THEME, get_color_theme
@@ -84,10 +87,16 @@ class GameStore:
     def archive(self, session: GameSession) -> Path:
         return self.save(session, f"game-{session.id}")
 
-    def export(self, session: GameSession, name: str | None = None) -> Path:
+    def export(
+        self,
+        session: GameSession,
+        name: str | None = None,
+        *,
+        annotate: Callable[[int, chess.pgn.ChildNode], object] | None = None,
+    ) -> Path:
         filename = name or f"game-{session.id}"
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", filename):
             raise ValueError("Use a PGN name with letters, digits, '-' or '_'.")
         path = self.directory / f"{filename}.pgn"
-        atomic_write(path, session.export_pgn())
+        atomic_write(path, session.export_pgn(annotate))
         return path

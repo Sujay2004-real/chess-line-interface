@@ -1,7 +1,6 @@
 """Stockfish opponent: configuration, the UCI bridge, and automatic play in the app."""
 
 import json
-import sys
 from pathlib import Path
 
 import chess
@@ -14,21 +13,6 @@ from chess_line_interface.engine import ComputerOpponent, Stockfish, find_stockf
 from chess_line_interface.game import GameSession
 from chess_line_interface.storage import GameStore, load_game
 from chess_line_interface.time_controls import parse_control
-
-FAKE_ENGINE = Path(__file__).parent / "fixtures" / "fake_uci.py"
-
-
-@pytest.fixture
-def fake_engine(monkeypatch):
-    """Run the scripted UCI engine through this Python, on every platform."""
-    original = chess.engine.popen_uci
-    extra: list[str] = []
-
-    async def popen_uci(command, **kwargs):
-        return await original([sys.executable, str(FAKE_ENGINE), *extra], **kwargs)
-
-    monkeypatch.setattr(chess.engine, "popen_uci", popen_uci)
-    return extra
 
 
 def computer_game(time_source, side=chess.BLACK, spec="untimed", **kwargs):

@@ -27,6 +27,10 @@ Pilot to exercise the same event loop as the interactive application.
 | `src/chess_line_interface/time_controls.py` | Presets and custom clock parser |
 | `src/chess_line_interface/clock.py` | Monotonic clocks, stages, and clock persistence |
 | `src/chess_line_interface/game.py` | Legal play, results, review, and variations |
+| `src/chess_line_interface/engine.py` | Stockfish process and computer opponent |
+| `src/chess_line_interface/analysis.py` | Position evaluation and move judgements |
+| `src/chess_line_interface/analysis_mode.py` | Analysis, hint, and game review controls |
+| `src/chess_line_interface/analysis_widgets.py` | Evaluation bar, engine lines, and review dialog |
 | `src/chess_line_interface/storage.py` | Atomic JSON saves, theme preferences, and PGN import/export |
 | `src/chess_line_interface/themes.py` | Shared interface and board color palettes |
 | `src/chess_line_interface/artwork.py` | PNG composition and terminal graphics selection |
