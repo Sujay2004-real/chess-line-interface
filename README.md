@@ -19,6 +19,8 @@ explore the game afterwards.
 [PNG setup](docs/TERMINALS.md) ·
 [What's next](#whats-next)
 
+<img src="docs/images/banner.svg" width="100%" alt="The last three moves of the 1858 Opera Game, typed into a terminal: queen b8 check, knight takes b8, rook d8 mate.">
+
 ## Start playing
 
 Install **[Python 3.11+](https://www.python.org/downloads/)** and
